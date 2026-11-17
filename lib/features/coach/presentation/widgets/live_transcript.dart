@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/motion.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -20,6 +21,7 @@ class LiveTranscript extends StatelessWidget {
     required this.thinking,
     required this.speaking,
     required this.onCoachDone,
+    this.calm = false,
   });
 
   final Duration elapsed;
@@ -37,6 +39,9 @@ class LiveTranscript extends StatelessWidget {
   /// The newest coach line is being spoken (typed).
   final bool speaking;
   final VoidCallback onCoachDone;
+
+  /// Calm mode types the coach's line at half speed.
+  final bool calm;
 
   static final _youStyle = DojiType.body.copyWith(color: DojiColors.textSecondary);
   static final _coachStyle = DojiType.body.copyWith(
@@ -117,6 +122,7 @@ class LiveTranscript extends StatelessWidget {
         prefix: '',
         style: _coachStyle,
         cursorAfterDone: false,
+        charDelay: calm ? DojiMotion.typeChar * 2 : DojiMotion.typeChar,
         onDone: onCoachDone,
       );
     }

@@ -29,6 +29,7 @@ import '../../me/domain/me.dart';
 import '../domain/home_models.dart';
 import 'home_controller.dart';
 import 'post_trade_sheet.dart';
+import '../../panic/data/market_pause.dart';
 import 'widgets/ai_brief_card.dart';
 import 'widgets/home_alerts.dart';
 import 'widgets/home_card.dart';
@@ -95,6 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final railBrief = wide ? ref.watch(pairBriefProvider(snap.instruments.first)).value : null;
     final zone = userZoneFromProfile(profile);
     final focus = ref.watch(focusRuleProvider);
+    final paused = ref.watch(marketPauseProvider);
 
     final evening = isEvening();
     final zero = isDayZero(profile);
@@ -220,7 +222,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: _railOpen
                               ? DojiRailPanel(
                                   instrument: instrumentLabel(snap.instruments.first),
-                                  strategyLine: railBrief == null
+                                  strategyLine: paused != null
+                                      ? 'market views paused until '
+                                            '${TimeOfDay.fromDateTime(paused.toLocal()).format(context)}'
+                                      : railBrief == null
                                       ? 'measuring…'
                                       : '${railBrief.strategyName ?? 'your rules'} · '
                                             '${railBrief.metCount}/${railBrief.conditions.length} · '

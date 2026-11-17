@@ -127,3 +127,15 @@ abstract interface class Coach {
   /// without [message].
   Future<String> reply(CoachContext context, List<CoachTurn> history, String message);
 }
+
+/// Calm mode (the coach opened from the panic flow): the first line.
+const kCalmOpener = "i'm here. no market talk. say what's on your mind, at your pace.";
+
+/// Calm mode keeps a reply to its first two sentences. A reply with a phone
+/// number (the helpline) is kept whole.
+// TODO(backend): send calm to ai-coach so the model writes short replies itself.
+String calmReply(String reply) {
+  if (RegExp(r'\d{3}').hasMatch(reply)) return reply;
+  final sentences = RegExp(r'[^.!?]+[.!?]*\s*').allMatches(reply).map((m) => m.group(0)!).toList();
+  return sentences.length <= 2 ? reply : sentences.take(2).join().trim();
+}

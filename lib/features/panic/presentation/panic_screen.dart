@@ -13,6 +13,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/market_pause.dart';
+import '../data/trusted_contact.dart';
 
 enum PanicStep { breathe, ground, pause, talk, support, later }
 
@@ -72,10 +73,12 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
         );
   }
 
-  Future<void> _callSadag() async {
+  Future<void> _callSadag() => _call(kSadagNumber);
+
+  Future<void> _call(String number) async {
     var ok = false;
     try {
-      ok = await launchUrl(Uri(scheme: 'tel', path: kSadagNumber.replaceAll(' ', '')));
+      ok = await launchUrl(Uri(scheme: 'tel', path: telPath(number)));
     } catch (_) {}
     if (!ok && mounted) setState(() => _callFailed = true);
   }
@@ -238,9 +241,11 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
           size: DojiButtonSize.large,
           onPressed: _callSadag,
         ),
+        const SizedBox(height: 12),
+        _TrustedContactRow(onCall: _call),
         if (_callFailed) ...[
           const SizedBox(height: 12),
-          const TerminalLine("this device can't call. dial $kSadagNumber from your phone."),
+          const TerminalLine("this device can't call. dial the number from your phone."),
         ],
       ],
     ),
@@ -335,7 +340,7 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
       DojiButton(
         label: 'talk to the coach',
         size: DojiButtonSize.large,
-        onPressed: () => unawaited(context.push(Routes.coach)),
+        onPressed: () => unawaited(context.push(Routes.coachCalm)),
       ),
       DojiButton(
         label: 'not right now',
@@ -433,6 +438,120 @@ class _SwitchRow extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Switch.adaptive(value: value, onChanged: onChanged, activeTrackColor: DojiColors.dojiGreen),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Someone the trader picked: "call (their name)", or "add someone you trust".
+/// Edited in a sheet (name + number); stored on this device only.
+class _TrustedContactRow extends ConsumerWidget {
+  const _TrustedContactRow({required this.onCall});
+
+  final Future<void> Function(String number) onCall;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(trustedContactProvider);
+    if (c == null) {
+      return DojiButton(
+        label: 'add someone you trust',
+        variant: DojiButtonVariant.outline,
+        onPressed: () => unawaited(showTrustedContactSheet(context)),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: DojiButton(
+            label: 'call ${c.name}',
+            semanticLabel: 'call ${c.name}, ${c.number}',
+            icon: const Icon(Icons.call, size: 22),
+            variant: DojiButtonVariant.outline,
+            onPressed: () => onCall(c.number),
+          ),
+        ),
+        const SizedBox(width: 8),
+        DojiIconButton(
+          icon: Icons.edit_outlined,
+          semanticLabel: 'change trusted contact',
+          onPressed: () => unawaited(showTrustedContactSheet(context)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The trusted contact's name and number. Save needs both.
+Future<void> showTrustedContactSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: DojiColors.elevated1,
+  builder: (_) => const _TrustedContactSheet(),
+);
+
+class _TrustedContactSheet extends ConsumerStatefulWidget {
+  const _TrustedContactSheet();
+
+  @override
+  ConsumerState<_TrustedContactSheet> createState() => _TrustedContactSheetState();
+}
+
+class _TrustedContactSheetState extends ConsumerState<_TrustedContactSheet> {
+  late final _name = TextEditingController(text: ref.read(trustedContactProvider)?.name);
+  late final _number = TextEditingController(text: ref.read(trustedContactProvider)?.number);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _number.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => _name.text.trim().isNotEmpty && telPath(_number.text).length >= 3;
+
+  Future<void> _save() async {
+    await ref.read(trustedContactProvider.notifier).set(_name.text, _number.text);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _remove() async {
+    await ref.read(trustedContactProvider.notifier).clear();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('someone you trust', style: DojiType.headline),
+          const SizedBox(height: 6),
+          Text('kept on this device only.', style: DojiType.callout),
+          const SizedBox(height: 16),
+          DojiTextField(
+            controller: _name,
+            hint: 'name',
+            semanticLabel: 'name',
+            textCapitalization: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          DojiTextField(
+            controller: _number,
+            hint: 'phone number',
+            semanticLabel: 'phone number',
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          DojiButton(label: 'save', onPressed: _ready ? _save : null),
+          if (ref.watch(trustedContactProvider) != null)
+            DojiButton(label: 'remove', variant: DojiButtonVariant.text, onPressed: _remove),
         ],
       ),
     ),

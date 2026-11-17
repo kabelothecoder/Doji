@@ -33,6 +33,7 @@ import '../data/consent_repository.dart';
 import '../data/fake_auth_repository.dart';
 import '../domain/auth_repository.dart';
 import '../../panic/data/market_pause.dart';
+import '../../panic/data/trusted_contact.dart';
 
 /// Where the flow started: A1 "welcome back" or A2 "save your setup".
 enum AuthIntent { signIn, save }
@@ -496,6 +497,7 @@ class AccountActions {
     await _ref.read(appLockControllerProvider.notifier).reset();
     await _ref.read(billingRepositoryProvider).clear();
     await _ref.read(marketPauseProvider.notifier).stop();
+    await _ref.read(trustedContactProvider.notifier).clear();
     _ref.invalidate(entitlementProvider);
     _ref.read(authSessionProvider.notifier).set(null);
     _ref.invalidate(onboardingControllerProvider);

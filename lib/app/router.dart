@@ -186,7 +186,14 @@ GoRouter buildRouter({String initialLocation = Routes.intro}) => GoRouter(
     ),
     GoRoute(
       path: Routes.coach,
-      pageBuilder: (c, s) => _cover(c, s, CoachScreen(listen: s.uri.queryParameters['listen'] == '1')),
+      pageBuilder: (c, s) => _cover(
+        c,
+        s,
+        CoachScreen(
+          listen: s.uri.queryParameters['listen'] == '1',
+          calm: s.uri.queryParameters['calm'] == '1',
+        ),
+      ),
     ),
     GoRoute(path: Routes.shareCard, builder: (c, s) => const ShareCardScreen()),
     GoRoute(path: Routes.panic, pageBuilder: (c, s) => _cover(c, s, const PanicScreen())),

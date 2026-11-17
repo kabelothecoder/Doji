@@ -618,11 +618,15 @@ Source: `design/handoff/Doji Panic Phone.dc.html` (synced 2026-11-17). `PanicScr
 opened from Home's tilt banner ("i need a minute"). Six steps: breathe (`BreathingOrb`, 4-7-8, phase and
 countdown as text, still under reduce motion), ground (two tickable lines), pause (`marketPauseProvider`,
 `doji.panic.v1.pausedUntil`: 24 h with no written brief on 1b, optional reminder when it ends), talk (pushes the
-coach), support (SADAG, `tel:` via url_launcher; a device that can't call shows the number), later (schedules a
-09:00 check-in tomorrow). Sign out / delete clear the pause.
+coach in calm mode), support (SADAG, `tel:` via url_launcher; a device that can't call says so; a trusted contact
+row: name + number in a sheet, `trustedContactProvider`, `doji.panic.v1.contact`), later (schedules a 09:00 check-in
+tomorrow). The pause also shows on Home's brief card and the docked rail. Sign out / delete clear the pause and the
+contact.
 
-- Not built: the coach's calm mode (copy says "at your pace", not "calm mode"), the trusted contact row,
-  Guard (locking trading), the pledge backdrop, the pause on Home's brief card and the rail.
+- **Calm mode** (`/coach?calm=1`, `Routes.coachCalm`, `CoachScreen.calm`): a fixed opener (`kCalmOpener`), replies
+  cut to two sentences (`calmReply`, a reply with a phone number stays whole), typing at half speed, no upsell or
+  plan buttons. TODO(backend): send calm to `ai-coach`.
+- Not built: Guard (locking trading), the pledge backdrop.
 
 ## Me tab (on this device)
 
