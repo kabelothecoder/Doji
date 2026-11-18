@@ -119,7 +119,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final cards = <Widget>[
       // TODO(next-slice): pass onBell once the notification centre exists.
-      HomeHeader(name: snap.name, rank: snap.rank, evening: evening),
+      HomeHeader(
+        name: snap.name,
+        rank: snap.rank,
+        evening: evening,
+        onBell: () => unawaited(context.push(Routes.notifications)),
+      ),
       if (snap.tilt)
         TiltBanner(
           losses: snap.losses,

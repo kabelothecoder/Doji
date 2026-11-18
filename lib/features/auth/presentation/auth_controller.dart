@@ -32,6 +32,8 @@ import '../../plans/presentation/plans_controller.dart';
 import '../data/consent_repository.dart';
 import '../data/fake_auth_repository.dart';
 import '../domain/auth_repository.dart';
+import '../../home/data/home_store.dart';
+import '../../home/presentation/home_controller.dart';
 import '../../panic/data/market_pause.dart';
 import '../../panic/data/trusted_contact.dart';
 
@@ -498,6 +500,9 @@ class AccountActions {
     await _ref.read(billingRepositoryProvider).clear();
     await _ref.read(marketPauseProvider.notifier).stop();
     await _ref.read(trustedContactProvider.notifier).clear();
+    await _ref.read(noticeLogProvider.notifier).clear();
+    await _ref.read(openRepositoryProvider).clear();
+    _ref.invalidate(homeControllerProvider);
     _ref.invalidate(entitlementProvider);
     _ref.read(authSessionProvider.notifier).set(null);
     _ref.invalidate(onboardingControllerProvider);

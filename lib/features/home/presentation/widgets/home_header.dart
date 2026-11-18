@@ -14,7 +14,7 @@ class HomeHeader extends StatelessWidget {
   final String rank;
   final bool evening;
 
-  /// TODO(next-slice): notification centre. Null hides the bell.
+  /// Opens the notification centre. Null hides the bell.
   final VoidCallback? onBell;
 
   @override

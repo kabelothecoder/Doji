@@ -12,6 +12,7 @@ import '../../../core/theme/motion.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../home/data/home_store.dart';
 import '../data/market_pause.dart';
 import '../data/trusted_contact.dart';
 
@@ -63,14 +64,12 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
 
   Future<void> _scheduleCheckIn() async {
     final now = clock.now();
+    final at = DateTime(now.year, now.month, now.day + 1, 9);
+    const body = 'how are you today? one line in your journal is enough.';
+    await ref.read(remindersProvider).schedule(id: _checkInReminderId, at: at, title: 'doji', body: body);
     await ref
-        .read(remindersProvider)
-        .schedule(
-          id: _checkInReminderId,
-          at: DateTime(now.year, now.month, now.day + 1, 9),
-          title: 'doji',
-          body: 'how are you today? one line in your journal is enough.',
-        );
+        .read(noticeLogProvider.notifier)
+        .add(Notice(kind: NoticeKind.checkIn, title: 'check-in', body: body, at: at));
   }
 
   Future<void> _callSadag() => _call(kSadagNumber);

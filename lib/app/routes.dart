@@ -17,6 +17,9 @@ abstract final class Routes {
   /// The coach from the panic flow: calm mode.
   static const coachCalm = '/coach?calm=1';
 
+  /// The notification centre (home tab, bar stays).
+  static const notifications = '/home/notifications';
+
   // Panic flow (design: Doji Panic Phone): a full-screen cover.
   static const panic = '/panic';
 

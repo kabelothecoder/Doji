@@ -26,6 +26,7 @@ import '../features/replay/presentation/replay_pick_screen.dart';
 import '../features/replay/presentation/replay_screen.dart';
 import '../features/coach/presentation/coach_history_screen.dart';
 import '../features/coach/presentation/coach_screen.dart';
+import '../features/home/presentation/notifications_screen.dart';
 import '../features/mood/presentation/mood_screen.dart';
 import '../features/home/presentation/close_day_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -119,6 +120,8 @@ GoRouter buildRouter({String initialLocation = Routes.intro}) => GoRouter(
                 ),
                 // The trades list and market search keep the tab bar (as drawn).
                 routes: [
+                  if (tab == MainTab.home)
+                    GoRoute(path: 'notifications', builder: (c, s) => const NotificationsScreen()),
                   if (tab == MainTab.journal) ...[
                     GoRoute(path: 'trades', builder: (c, s) => const TradesScreen()),
                     GoRoute(path: 'mood', builder: (c, s) => const MoodScreen()),

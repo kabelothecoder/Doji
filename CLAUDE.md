@@ -70,7 +70,8 @@ lib/
     plans/        domain/plans.dart (catalogue, prices, recommendPlan) · data/billing_repository.dart (FAKE store)
                   presentation/ plans · compare · success/failed · manage subscription · upsell_sheet · widgets/
     home/         domain/home_models.dart (HomeSnapshot.fromJournal; score, grid, brief still SAMPLE) · presentation/
-                  home_screen · open_screen · close_day_screen · post_trade_sheet · home_controller (in-memory) · widgets/
+                  home_screen · open_screen · close_day_screen · post_trade_sheet · notifications_screen · home_controller ·
+                  widgets/ · data/home_store (doji.open.v1, doji.notices.v1)
     journal/      domain/ trade · trade_math · journal_stats · process_grade · trade_filter · formatting
                   data/journal_repository.dart (shared_preferences) · presentation/ journal · trades · manual_trade ·
                   trade_detail · review_sheet · filters_sheet · journal_controller · widgets/
@@ -236,7 +237,12 @@ as Markets 1b (`pairBriefProvider`); "open the brief" goes to 1b. The doji score
   real always-on-top window needs `window_manager`. The nav rail has no artwork; it reuses the
   bottom bar's items. The branch area is wrapped in `Semantics(container: true)` so the rail stays
   visible to screen readers (see Gotchas).
-- Not built: notification centre (bell is hidden), persistence of the open / reflection.
+- **Notification centre** (`/home/notifications`, `NotificationsScreen`, the bell on Home): `NoticeLog`
+  (`doji.notices.v1`, 50 kept) records 1b's check-again reminders and the panic check-in when they are
+  scheduled; the pause end comes from `marketPauseProvider`. Upcoming first, then earlier.
+- **The Open + reflection** are kept for the local day in `doji.open.v1` (`OpenRepository`: mood, done time,
+  day closed, the two reflection lines, mindset); another day starts empty. Sign out / delete clear both stores.
+  The checklist ticks and the last emotion stay in memory.
 
 ## Accounts and strategies (on this device)
 
