@@ -32,7 +32,7 @@ import 'widgets/process_grade_box.dart';
 import 'widgets/trade_row.dart';
 
 /// One trade: result, process grade, plan vs actual, the review (Doji Trade
-/// Journal › trade). The replay chart is a placeholder until its own slice.
+/// Journal › trade). REPLAY opens the trade's day bar by bar in the replay chart.
 class TradeDetailScreen extends ConsumerStatefulWidget {
   const TradeDetailScreen({super.key, required this.tradeId, this.openReview = false});
 
@@ -169,7 +169,7 @@ class _TradeDetailScreenState extends ConsumerState<TradeDetailScreen> {
               ],
             ),
           ),
-        const _ReplayPlaceholder(),
+        _ReplayCard(trade: t),
         PlanVsActual(
           rows: [
             PlanRow(
@@ -213,27 +213,42 @@ class _TradeDetailScreenState extends ConsumerState<TradeDetailScreen> {
   }
 }
 
-/// TODO(next-slice): the replay chart (candles, entry and exit markers, stop
-/// and target lines) once a price feed exists.
-class _ReplayPlaceholder extends StatelessWidget {
-  const _ReplayPlaceholder();
+/// The trade's day in the replay chart (`ReplayScreen` = `ChartScreen` fed
+/// bar by bar from history). A replay reads no live brief or quote, so it
+/// never spends the free plan's brief.
+class _ReplayCard extends StatelessWidget {
+  const _ReplayCard({required this.trade});
+
+  final Trade trade;
 
   @override
-  Widget build(BuildContext context) => DashedBorder(
-    radius: DojiRadius.card,
-    padding: const EdgeInsets.all(16),
-    child: SizedBox(
-      width: double.infinity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('REPLAY', style: DojiType.label.copyWith(fontSize: 11)),
-          const SizedBox(height: 10),
-          const TerminalLine('replay arrives in a later build.', liveRegion: false),
-        ],
+  Widget build(BuildContext context) {
+    final day = trade.openedAt.toUtc();
+    return DashedBorder(
+      radius: DojiRadius.card,
+      padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('REPLAY', style: DojiType.label.copyWith(fontSize: 11)),
+            const SizedBox(height: 10),
+            Text(
+              'walk through this day bar by bar on the chart, as it was. no live brief is used.',
+              style: DojiType.callout.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+            DojiButton(
+              label: 'replay this day',
+              variant: DojiButtonVariant.outline,
+              onPressed: () => unawaited(context.push(Routes.replay(trade.symbol, day: day))),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _GradeReasons extends StatelessWidget {
