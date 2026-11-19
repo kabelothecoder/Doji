@@ -116,6 +116,7 @@ class _Watchlist extends ConsumerWidget {
         const SizedBox(height: 16),
         _MeasuredAgainst(
           setup: setup == null || setup.isEmpty ? null : setup,
+          version: ref.watch(marketsProfileProvider).activeAccount?.strategyVersion,
           onPressed: switch (ref.watch(marketsProfileProvider).activeAccount?.id) {
             final id? => () => context.push(Routes.accountEditor(id, strategy: true)),
             null => null,
@@ -164,16 +165,21 @@ class _Watchlist extends ConsumerWidget {
 /// "MEASURED AGAINST [setup]": what every state on the list is counted
 /// against. Opens the active account's editor at its strategy.
 class _MeasuredAgainst extends StatelessWidget {
-  const _MeasuredAgainst({required this.setup, required this.onPressed});
+  const _MeasuredAgainst({required this.setup, required this.onPressed, this.version});
 
   final String? setup;
+
+  /// The active strategy's number ([TradingAccount.strategyVersion]); shown with a setup.
+  final int? version;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => DojiPressable(
     onPressed: onPressed,
     borderRadius: BorderRadius.circular(DojiRadius.card),
-    semanticLabel: setup == null ? 'measured against your rules, no strategy yet' : 'measured against $setup',
+    semanticLabel: setup == null
+        ? 'measured against your rules, no strategy yet'
+        : 'measured against $setup, version ${version ?? 1}',
     semanticHint: 'edit your strategy',
     child: ExcludeSemantics(
       child: Container(
@@ -194,7 +200,7 @@ class _MeasuredAgainst extends StatelessWidget {
                   Text('MEASURED AGAINST', style: DojiType.label.copyWith(fontSize: 11)),
                   const SizedBox(height: 3),
                   Text(
-                    setup ?? 'your rules · no strategy yet',
+                    setup == null ? 'your rules · no strategy yet' : '$setup · v${version ?? 1}',
                     style: DojiType.body.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                 ],

@@ -327,7 +327,7 @@ the tab bar. Owner decisions (2026-10-24) are in `design/SOURCE.md` › Missing 
 - **Watchlist** rows (`WatchlistRow`): symbol, name, session badge (`sessionBadgeText`), sample
   price, and `StrategyStateBadge` from the brief's own conditions (`StrategyState.of`): met = all
   met, forming = at least half met, waiting = fewer than half. A count of rules, never a call.
-- "MEASURED AGAINST" shows the parsed setup, no version, and opens the active account's editor at
+- "MEASURED AGAINST" shows the parsed setup with its version ("· v2", `strategyVersion`) and opens the active account's editor at
   its strategy (`Routes.accountEditor(id, strategy: true)`).
 - **Search**: tabs all · forex · metals · indices · crypto · synthetics (`SearchClass`); oil shows
   under all. Add / remove saves profile.doji at once (`toggleWatchlist`, shared with 1b's
@@ -336,8 +336,7 @@ the tab bar. Owner decisions (2026-10-24) are in `design/SOURCE.md` › Missing 
   (`PairDetailScreen(embedded: true)`: no back, no Esc). Nothing opens until a row is picked
   (`marketsSelectionProvider`), so the free plan's one brief a day is never spent for the trader.
   Narrower, a row pushes 1b as on phones.
-- Not built (owner decision): ask doji, the chart image attach in the pair chat. Strategy versions now
-  exist (slice 05, see Accounts and strategies); the markets list still shows no version.
+- Not built (owner decision): ask doji, the chart image attach in the pair chat.
 
 ## Markets 1b, pair detail
 
@@ -349,8 +348,8 @@ rail. On wide screens it is the list's second pane.
 - **States** (Core Tabs › 01b): loading (cursor lines on the chart and the brief), market closed
   (chart at 40% + "market closed · opens …"), feed error ("price feed not responding." + try
   again, which asks for the quote, bars and brief again), no strategy yet (a card in place of
-  01/02/04; conditions and check-again still show). The design's "build my strategy" button is
-  not built: a strategy can't be edited after onboarding yet.
+  01/02/04; conditions and check-again still show; "build my strategy" opens the active account's
+  editor at its strategy).
 
 - **Boundaries**: `MarketData` is real per instrument (see Feeds); `FakeMarketData` (a smooth,
   deterministic sample path, bars only while the market is open, null for custom symbols) answers
@@ -478,7 +477,7 @@ Plan: `design/backtest-gym-plan.md`. No design file (design/SOURCE.md › Missin
 - Tests: `test/backtest/` (engine fixtures with known answers, history, refine + limits, copy scan of every
   string in the four features, flow + a11y), `test/replay/`, `test/gym/`, `test/goldens/practice_golden_test.dart`.
 - Not built: spread/costs, partial exits, trailing stops in the engine, other measurable entries than the
-  london break, real news history, intraday equity in the limits check, the markets list's version label.
+  london break, real news history, intraday equity in the limits check.
 
 ## Feeds (live prices, broker equity, rates)
 

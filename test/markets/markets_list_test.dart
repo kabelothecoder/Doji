@@ -122,7 +122,10 @@ void main() {
     final handle = tester.ensureSemantics();
     await withClock(summerDay, () async {
       await AppHarness.pump(tester, at: Routes.markets, seed: _seed());
-      expect(find.bySemanticsLabel('measured against london breakout of the asian range'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('measured against london breakout of the asian range, version 1'),
+        findsOneWidget,
+      );
       final row = RegExp(
         r'^EUR/USD, (london|new york) session, sample price [\d.]+, strategy (conditions met|forming|waiting)$',
       );
