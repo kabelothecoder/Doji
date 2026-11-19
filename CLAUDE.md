@@ -594,7 +594,13 @@ coach" pushes it too.
   `test/goldens/mood_golden_test.dart` (history, transcript).
 - Not built: streaming the coach (the guard needs the whole reply first), text-to-speech in the
   chosen voice (only mic time is metered), the design's starters / context row / voices sheet /
-  transcript drawer, Windows dictation, and a tappable / region-specific helpline (SADAG is South African).
+  transcript drawer, Windows dictation, the region's helpline inside the fake / AI coach's crisis reply
+  (still SADAG).
+- **Helplines by region** (`core/helplines.dart`, `helplinesProvider` from `helplineRegionProvider` = the
+  device locale's country): ZA = SADAG; US/CA 988, GB/IE samaritans, AU lifeline, NZ 1737, IN tele-manas,
+  DE telefonseelsorge, FR 3114; anything else = 112 + SADAG. Tappable `tel:` rows (`HelplineButton`) on the
+  distress card, the coach footer and panic support. Tests run as ZA (`AppHarness.pump(region:)`).
+  TODO(backend): a reviewed, remotely updated list.
 
 ## Mood (on this device)
 

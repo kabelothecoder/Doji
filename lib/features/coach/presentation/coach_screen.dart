@@ -11,6 +11,7 @@ import '../../../core/haptics/doji_haptics.dart';
 import '../../../core/platform/layout.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/helplines.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../plans/domain/plans.dart';
@@ -460,24 +461,28 @@ class _RoundControl extends StatelessWidget {
   }
 }
 
-class _Footer extends StatelessWidget {
+/// The region's first helpline (SADAG in ZA, see [helplinesProvider]).
+class _Footer extends ConsumerWidget {
   const _Footer();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 12, 32, 16),
-    child: Text.rich(
-      TextSpan(
-        style: DojiType.callout.copyWith(fontSize: 13, height: 1.5),
-        children: [
-          const TextSpan(text: 'coaching, not therapy. need someone now? SADAG '),
-          TextSpan(
-            text: '0800 567 567',
-            style: DojiType.hint.copyWith(fontSize: 13, color: DojiColors.textPrimary),
-          ),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final line = ref.watch(helplinesProvider).first;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 12, 32, 16),
+      child: Text.rich(
+        TextSpan(
+          style: DojiType.callout.copyWith(fontSize: 13, height: 1.5),
+          children: [
+            TextSpan(text: 'coaching, not therapy. need someone now? ${line.name} '),
+            TextSpan(
+              text: line.number,
+              style: DojiType.hint.copyWith(fontSize: 13, color: DojiColors.textPrimary),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
       ),
-      textAlign: TextAlign.center,
-    ),
-  );
+    );
+  }
 }

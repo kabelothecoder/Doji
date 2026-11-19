@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/helplines.dart';
 import '../../../core/platform/reminders.dart';
 import '../../../core/theme/motion.dart';
 import '../../../core/theme/tokens.dart';
@@ -18,7 +19,6 @@ import '../data/trusted_contact.dart';
 
 enum PanicStep { breathe, ground, pause, talk, support, later }
 
-const kSadagNumber = '0800 567 567';
 const _pauseReminderId = 0x50414e31; // 'PAN1'
 const _checkInReminderId = 0x50414e32; // 'PAN2'
 
@@ -71,8 +71,6 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
         .read(noticeLogProvider.notifier)
         .add(Notice(kind: NoticeKind.checkIn, title: 'check-in', body: body, at: at));
   }
-
-  Future<void> _callSadag() => _call(kSadagNumber);
 
   Future<void> _call(String number) async {
     var ok = false;
@@ -224,22 +222,33 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
         ),
       ],
     ),
-    PanicStep.support => Column(
+    PanicStep.support => _supportBody(),
+    PanicStep.later => _laterBody(),
+  };
+
+  /// The region's helplines (SADAG in ZA), then the trusted contact.
+  Widget _supportBody() {
+    final lines = ref.watch(helplinesProvider);
+    final first = lines.first;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          "if you're not okay, talk to someone now: SADAG $kSadagNumber (free, 24/7)",
+          "if you're not okay, talk to someone now: ${first.name} ${first.number} (${first.hours})",
           style: DojiType.headline.copyWith(fontSize: 24, fontWeight: FontWeight.w500, height: 1.3),
         ),
-        const SizedBox(height: 20),
-        DojiButton(
-          label: 'call SADAG',
-          icon: const Icon(Icons.call, size: 22),
-          variant: DojiButtonVariant.neutral,
-          size: DojiButtonSize.large,
-          onPressed: _callSadag,
-        ),
+        for (final line in lines) ...[
+          const SizedBox(height: 12),
+          DojiButton(
+            label: 'call ${line.name}',
+            semanticLabel: 'call ${line.name}, ${line.number}',
+            icon: const Icon(Icons.call, size: 22),
+            variant: line == first ? DojiButtonVariant.neutral : DojiButtonVariant.outline,
+            size: line == first ? DojiButtonSize.large : DojiButtonSize.regular,
+            onPressed: () => _call(line.number),
+          ),
+        ],
         const SizedBox(height: 12),
         _TrustedContactRow(onCall: _call),
         if (_callFailed) ...[
@@ -247,44 +256,45 @@ class _PanicScreenState extends ConsumerState<PanicScreen> {
           const TerminalLine("this device can't call. dial the number from your phone."),
         ],
       ],
-    ),
-    PanicStep.later => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const TerminalLine("i'll check in tomorrow."),
-        const SizedBox(height: 28),
-        GlassSurface(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'doji',
-                    style: DojiType.callout.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: DojiColors.textPrimary,
-                    ),
+    );
+  }
+
+  Widget _laterBody() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const TerminalLine("i'll check in tomorrow."),
+      const SizedBox(height: 28),
+      GlassSurface(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'doji',
+                  style: DojiType.callout.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: DojiColors.textPrimary,
                   ),
-                  const Spacer(),
-                  Text('tomorrow 09:00', style: DojiType.callout.copyWith(fontSize: 13)),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'how are you today? one line in your journal is enough.',
-                style: DojiType.callout.copyWith(color: DojiColors.textPrimary),
-              ),
-            ],
-          ),
+                ),
+                const Spacer(),
+                Text('tomorrow 09:00', style: DojiType.callout.copyWith(fontSize: 13)),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'how are you today? one line in your journal is enough.',
+              style: DojiType.callout.copyWith(color: DojiColors.textPrimary),
+            ),
+          ],
         ),
-        const SizedBox(height: 28),
-        Text('you did enough for today.', style: DojiType.callout.copyWith(fontSize: 16)),
-      ],
-    ),
-  };
+      ),
+      const SizedBox(height: 28),
+      Text('you did enough for today.', style: DojiType.callout.copyWith(fontSize: 16)),
+    ],
+  );
 
   Widget _pauseBody() {
     final until = ref.watch(marketPauseProvider);
