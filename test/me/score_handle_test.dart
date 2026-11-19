@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:clock/clock.dart';
 import 'package:doji_app/app/routes.dart';
 import 'package:doji_app/features/journal/domain/process_grade.dart';
+import 'package:doji_app/features/journal/domain/trade.dart';
 import 'package:doji_app/features/me/domain/me.dart';
 import 'package:doji_app/features/onboarding/data/onboarding_repository.dart';
 import 'package:flutter/material.dart';
@@ -18,8 +19,8 @@ final _kept = [
 
 void main() {
   group('dojiScore', () {
-    int? score(List trades, [Set<DateTime> practice = const {}]) =>
-        dojiScore(trades: trades.cast(), practiceDays: practice, now: journalNow);
+    int? score(List<Trade> trades, [Set<DateTime> practice = const {}]) =>
+        dojiScore(trades: trades, practiceDays: practice, now: journalNow);
 
     test('under 5 reviewed trades: no score', () {
       expect(score(_kept.take(4).toList()), isNull);
