@@ -724,8 +724,10 @@ to parse is skipped, not fatal. Home (and the rail docked in it) reads the same
   review · 20 sec = the review sheet, later = stored in `doji.insights.v1`). Sign out / delete clear it.
 - Tests: `test/journal/insights_*` (rules on fixtures, flow, a11y 1x/2x, copy scan), `test/goldens/insights_golden_test.dart`.
 - Not built: Supabase sync (the plan is in the TODO in `journal_repository.dart`), CSV import, the connect / syncing
-  / sync-error screens, the rule sheet (add as rule saves straight away), the insight's hour chart, the Windows workspace, the replay chart (a placeholder on
-  trade detail), and saving the rail's emotion log or the post-trade sheet against a trade.
+  / sync-error screens, the rule sheet (add as rule saves straight away), the insight's hour chart, the Windows workspace, entry / exit
+  markers on the replay, and saving the rail's emotion log or the post-trade sheet against a trade.
+- **Replay on trade detail**: REPLAY's "replay this day" opens `Routes.replay(symbol, day:)` (the trade's UTC open
+  date): `ReplayScreen` = `ChartScreen` replay fed from history, which reads no live brief or quote.
 
 ## Payout readiness and the analyst (on this device, fake analyst)
 
