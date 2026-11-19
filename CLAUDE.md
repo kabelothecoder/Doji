@@ -69,7 +69,7 @@ lib/
                   presentation/ accounts_controller · accounts_screen · account_editor_screen · broker_link_section
     plans/        domain/plans.dart (catalogue, prices, recommendPlan) · data/billing_repository.dart (FAKE store)
                   presentation/ plans · compare · success/failed · manage subscription · upsell_sheet · widgets/
-    home/         domain/home_models.dart (HomeSnapshot.fromJournal; score, grid, brief still SAMPLE) · presentation/
+    home/         domain/home_models.dart (HomeSnapshot.fromJournal; streak and news still SAMPLE) · presentation/
                   home_screen · open_screen · close_day_screen · post_trade_sheet · notifications_screen · home_controller ·
                   widgets/ · data/home_store (doji.open.v1, doji.notices.v1)
     journal/      domain/ trade · trade_math · journal_stats · process_grade · trade_filter · formatting
@@ -229,8 +229,8 @@ sheet) and `Doji Rail.dc.html`. Home is derived, not stored: day zero = the prof
 today (checklist), evening = `eveningFromHour` (17:00) via `clock`, tilt = 2 losses in a row
 today, day closed. Today's trades, loss, loss streak and the prop drawdown come from the journal
 (`HomeSnapshot.fromJournal`). The AI brief card and the rail's strategy line read the same brief
-as Markets 1b (`pairBriefProvider`); "open the brief" goes to 1b. The doji score (labelled
-"sample data") and the rail's next news are still SAMPLE (the grid reads the journal and gym, see Me tab); TODOs mark each feed hookup.
+as Markets 1b (`pairBriefProvider`); "open the brief" goes to 1b. The doji score is real (`dojiScoreProvider`, see
+Me tab); the streak and the rail's next news are still SAMPLE (the grid reads the journal and gym); TODOs mark each feed hookup.
 
 - **Wide rule** (`core/platform/layout.dart › isWideLayout`): always wide on Windows, else from
   900px. Plans and the shell both use it. Wide = `DojiNavRail` + the docked `DojiRailPanel`
@@ -645,8 +645,8 @@ contact.
 ## Me tab (on this device)
 
 Source: `design/handoff/Doji Me Phone.dc.html` (synced 2026-11-17, **abridged**: a summary of every screen;
-fetch the original with DesignSync for pixel work). `MeScreen` at `/me`: name + `RankPill`, doji score
-(812, "sample data") + streak, the year grid (two halves of 27 weeks from 1 jan; cells from `dayCell`, the same
+fetch the original with DesignSync for pixel work). `MeScreen` at `/me`: name + handle + `RankPill`, doji score
+(real, see below) + streak, the year grid (two halves of 27 weeks from 1 jan; cells from `dayCell`, the same
 `keptDaysProvider` + `practiceDaysProvider` as Home's MiniGrid: kept L4, broken L1, no reviewed trades L0, drill day = dot),
 rank ladder (`kRanks`, current = `ProfileDoji.rank`), what moves the score, menu (badges, mind toolkit, coach history,
 practice, settings) and "i blew my account" → `/panic`. `BadgesScreen` at `/me/badges`.
@@ -655,6 +655,13 @@ practice, settings) and "i blew my account" → `/panic`. `BadgesScreen` at `/me
   Unreviewed trades don't count; days without trades never break a streak. Streak = kept days in a row from
   the newest; the 7 / 30-day badges use the best run ever; first clean week = a Monday-start week with
   reviewed trades and no break. Founding is locked until accounts sync (TODO(backend)).
+- **Doji score** (`dojiScore` in `me.dart`, `dojiScoreProvider`; Me and Home): over the last 28 days,
+  500 × kept days ÷ days with reviewed trades + 300 × plan-kept trades ÷ reviewed trades + 200 × min(1, practice
+  days ÷ 12), rounded, 0–1000. Under 5 reviewed trades: "review 5 trades to score", no number. Process only.
+  TODO(backend): the server keeps it once accounts sync.
+- **Handle** (`ProfileDoji.handle`, no @, `kHandlePattern` a–z 0–9 _ 3–20): "add a handle" under the name opens a
+  sheet, saved to profile.doji at once; the share card shows `@handle` in place of the name. TODO(backend): check
+  it is free.
 - **Badges** (`earnedBadgeIds` → `badgesFor`): 7 / 30-day streak, first clean week (journal), first practice day,
   10 practice days (gym drill sets). Earned ids are stored with the date in `doji.badges.v1`
   (`BadgeRepository`, `earnedBadgesProvider`), so a badge stays earned if trades are later deleted. Sign out / delete
@@ -662,11 +669,10 @@ practice, settings) and "i blew my account" → `/panic`. `BadgesScreen` at `/me
   `lib/features/me`), `test/goldens/me_golden_test.dart`.
 - **Share card** (`/share`, `ShareCardScreen`; design `Doji Share Card`, synced 2026-11-17 byte-for-byte): story
   1080×1920 or post 1080×1080 (`ShareCard`, laid out at full size, `FittedBox` preview, text never scaled), logo,
-  name (no handle yet), grid, rank, streak; never money. `RepaintBoundary.toImage` → PNG → `ImageOut`
+  @handle (else the name), grid, rank, streak; never money. `RepaintBoundary.toImage` → PNG → `ImageOut`
   (`imageOutProvider`: `FilePicker.saveFile` for "save image", share_plus for "share"; tests override it via
   `AppHarness.pump(overrides:)`).
-- Not built: handle and founding number, mood,
-  the design's in-tab settings (the existing `/settings` is used), a real score.
+- Not built: founding number, mood, the design's in-tab settings (the existing `/settings` is used).
 
 ## Mind toolkit (on this device)
 
@@ -847,7 +853,7 @@ flutter test                       # unit + widget + a11y + goldens (goldens are
 flutter test --exclude-tags golden # on macOS/Linux CI
 flutter test test/goldens --update-goldens   # only after an intended visual change
 flutter test integration_test -d windows     # full flow, real app
-dart run build_runner build --delete-conflicting-outputs   # after editing freezed models
+dart run build_runner build --delete-conflicting-outputs --force-jit   # after editing freezed models (AOT fails: build hooks)
 ```
 
 ## Regenerate icons and splash

@@ -8,6 +8,7 @@ part of 'profile_doji.dart';
 
 _ProfileDoji _$ProfileDojiFromJson(Map<String, dynamic> json) => _ProfileDoji(
   name: json['name'] as String?,
+  handle: json['handle'] as String?,
   experience: json['experience'] as String?,
   style: json['style'] as String?,
   sessions: (json['sessions'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const <String>[],
@@ -39,6 +40,7 @@ _ProfileDoji _$ProfileDojiFromJson(Map<String, dynamic> json) => _ProfileDoji(
 
 Map<String, dynamic> _$ProfileDojiToJson(_ProfileDoji instance) => <String, dynamic>{
   'name': ?instance.name,
+  'handle': ?instance.handle,
   'experience': ?instance.experience,
   'style': ?instance.style,
   'sessions': instance.sessions,

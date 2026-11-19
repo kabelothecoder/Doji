@@ -78,3 +78,13 @@ final badgesProvider = Provider<List<MeBadge>>(
 final keptDaysProvider = Provider<Map<DateTime, bool>>(
   (ref) => keptDays(ref.watch(journalControllerProvider)),
 );
+
+/// [dojiScore] now, from the journal and the gym. Null = not enough reviewed trades.
+// TODO(backend): the server keeps the score once accounts sync (ranks, leaderboards).
+final dojiScoreProvider = Provider.autoDispose<int?>(
+  (ref) => dojiScore(
+    trades: ref.watch(journalControllerProvider),
+    practiceDays: ref.watch(practiceDaysProvider),
+    now: clock.now(),
+  ),
+);

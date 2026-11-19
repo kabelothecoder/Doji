@@ -39,7 +39,8 @@ void main() {
       await AppHarness.pump(tester, at: Routes.home, seed: seedProfile());
       expect(find.text('hey, sam'), findsOneWidget);
       expect(find.text('DOJI SCORE'), findsOneWidget);
-      expect(find.text('sample data'), findsOneWidget);
+      expect(find.text('sample data'), findsNothing);
+      expect(find.text('review 5 trades to score'), findsOneWidget);
       expect(find.text('the open'), findsOneWidget);
       expect(find.text('finish setup'), findsNothing, reason: 'not day zero');
       expect(find.byType(DojiBottomBar), findsOneWidget);
