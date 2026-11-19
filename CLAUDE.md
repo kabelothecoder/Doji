@@ -128,8 +128,9 @@ Built: A1–A4e, A5–A7, A9, A10, A8 app lock, A11–A12.
   (`AuthFlowState.pending`). Both boxes required. `ConsentRepository` (`doji.consent.v1`, versioned
   by `kConsentVersion`: bump it when the terms change) marks a new account pending, so launch
   (`decideLaunchRoute(needsConsent:)`) brings A7 back until it is agreed. Terms / privacy open a
-  sheet saying they are published before launch; the "withdraw anytime in settings" row is not
-  built. Consent is device-only (TODO(backend): store it on the account).
+  sheet saying they are published before launch. Settings › "withdraw consent" (signed in, after an alert)
+  marks the account pending again (intent save, so agreeing keeps this device's setup) and launch shows A7.
+  Consent is device-only (TODO(backend): store it on the account).
 - After any sign-in, screens go to `AuthFlowState.next` (A7, A6 or A9), never straight to A9.
 
 - `authRepositoryProvider` picks `SupabaseAuthRepository` when Supabase started
@@ -141,6 +142,8 @@ Built: A1–A4e, A5–A7, A9, A10, A8 app lock, A11–A12.
   `000000` = expired. Apple/Google return sample `@example.com` identities. An email with `+apple` /
   `+google` before the `@` (or a stored Apple / Google account's email) shows A5. Every new fake
   account (including the samples on a fresh device) goes through A7.
+- Buttons: Apple is the official `SignInWithAppleButton` (package `sign_in_with_apple`, white, height scaled
+  with the text); Google shows Google's G (`assets/svg/google_g.svg`) on its dark pill.
 - Method order is Apple, Google, email on **every** platform; screens look the
   same on iOS, Android and Windows (owner decision 2026-10-07). Planned real
   channels: iOS native; Android Google via Credential Manager + Apple via web
