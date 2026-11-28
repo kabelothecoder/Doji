@@ -40,16 +40,20 @@ class ProcessGradeBox extends StatelessWidget {
     final inner = SizedBox(
       width: size,
       height: size,
+      // A fixed badge: at large text the letter shrinks to fit; the label carries the grade.
       child: Center(
-        child: caption == null
-            ? letter
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  letter,
-                  Text(caption!, style: DojiType.hint.copyWith(fontSize: 9)),
-                ],
-              ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: caption == null
+              ? letter
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    letter,
+                    Text(caption!, style: DojiType.hint.copyWith(fontSize: 9)),
+                  ],
+                ),
+        ),
       ),
     );
     final radius = size / 3.5;

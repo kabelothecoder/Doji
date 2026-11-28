@@ -15,10 +15,14 @@ import '../../markets/data/live_rate_source.dart';
 import '../../markets/domain/instrument.dart';
 import '../../markets/domain/instrument_catalog.dart';
 import '../../markets/domain/rate_source.dart';
+import '../data/chart_images.dart';
 import '../domain/formatting.dart';
 import '../domain/trade.dart';
 import '../domain/trade_math.dart';
+import '../domain/trade_text_reader.dart';
 import 'journal_controller.dart';
+import 'widgets/chart_strip.dart';
+import 'widgets/dashed_border.dart';
 import 'widgets/journal_page.dart';
 
 /// Add one trade by hand (Doji Trade Journal › manual): the instrument,
@@ -26,6 +30,10 @@ import 'widgets/journal_page.dart';
 /// from the instrument; where they cannot be (a Deriv synthetic, a symbol
 /// doji does not know), the trader types the broker's figure. Saving goes
 /// straight to the review sheet.
+///
+/// Less typing: "read a screenshot" reads the broker's trade screenshot
+/// (on-device text recognition) or pasted platform text and fills what it
+/// finds; the screenshot stays on the trade as its first chart.
 class ManualTradeScreen extends ConsumerStatefulWidget {
   const ManualTradeScreen({super.key});
 
@@ -48,6 +56,11 @@ class _ManualTradeScreenState extends ConsumerState<ManualTradeScreen> {
   TradeDirection _direction = TradeDirection.long;
   late DateTime _closed = clock.now();
   late DateTime _opened = _closed.subtract(const Duration(minutes: 30));
+  final _charts = <String>[];
+
+  /// What the last read found, said under the read buttons.
+  String? _readLine;
+  bool _reading = false;
 
   late final List<TextEditingController> _all = [
     _entry,
@@ -87,6 +100,85 @@ class _ManualTradeScreenState extends ConsumerState<ManualTradeScreen> {
     rates.prepare(from, to).then((_) {
       if (mounted && rates.rate(from, to) != null) setState(() {});
     });
+  }
+
+  void _set(TextEditingController c, double? v) {
+    if (v != null) c.text = v.toString();
+  }
+
+  /// Fills the form with what [read] found. Returns the number of fields.
+  int _apply(ReadTrade read) {
+    setState(() {
+      final symbol = read.symbol;
+      if (symbol != null) {
+        if (_symbolChoices().contains(symbol)) {
+          _otherSymbol = false;
+          _symbol = symbol;
+        } else {
+          _otherSymbol = true;
+          _other.text = symbol;
+        }
+      }
+      if (read.direction != null) _direction = read.direction!;
+      _set(_entry, read.entry);
+      _set(_exit, read.exit);
+      _set(_stop, read.stop);
+      _set(_target, read.target);
+      _set(_size, read.size);
+      _set(_result, read.result);
+      if (read.openedAt != null) _opened = read.openedAt!;
+      if (read.closedAt != null) _closed = read.closedAt!;
+    });
+    return read.found;
+  }
+
+  String _foundLine(int n) => n == 0
+      ? "couldn't read a trade from it. type the figures below."
+      : "read $n ${n == 1 ? 'field' : 'fields'}. check them before you save.";
+
+  Future<void> _readScreenshot() async {
+    final images = ref.read(chartImagesProvider);
+    final path = await images.pick();
+    if (path == null || !mounted) return;
+    setState(() {
+      _charts.add(path);
+      _reading = true;
+      _readLine = null;
+    });
+    String? text;
+    try {
+      text = await images.read(path);
+    } on Object {
+      text = '';
+    }
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _readLine = text == null
+          ? "this device can't read images yet. paste the trade's text from your platform, or type it. the screenshot is kept as a chart."
+          : _foundLine(_apply(readTradeText(text)));
+    });
+  }
+
+  Future<void> _pasteText() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = data?.text ?? '';
+    setState(
+      () => _readLine = text.trim().isEmpty
+          ? 'nothing to paste. copy the trade from your platform first.'
+          : _foundLine(_apply(readTradeText(text))),
+    );
+  }
+
+  Future<void> _addChart() async {
+    final path = await ref.read(chartImagesProvider).pick();
+    if (path != null && mounted) setState(() => _charts.add(path));
+  }
+
+  void _removeChart(String path) {
+    setState(() => _charts.remove(path));
+    unawaited(ref.read(chartImagesProvider).delete(path));
   }
 
   double? _num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
@@ -221,6 +313,7 @@ class _ManualTradeScreenState extends ConsumerState<ManualTradeScreen> {
       pnl: d.pnl!,
       riskMoney: d.risk,
       accountId: ref.read(journalProfileProvider).activeAccount?.id,
+      charts: List.of(_charts),
     );
     unawaited(ref.read(hapticsProvider).light());
     await ref.read(journalControllerProvider.notifier).add(trade);
@@ -310,6 +403,35 @@ class _ManualTradeScreenState extends ConsumerState<ManualTradeScreen> {
         ),
         Semantics(header: true, child: Text('add a trade', style: DojiType.title)),
         Text('about a minute. you review it right after.', style: DojiType.callout.copyWith(fontSize: 14)),
+        DashedBorder(
+          radius: DojiRadius.card,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('LESS TYPING', style: DojiType.label.copyWith(fontSize: 11)),
+              const SizedBox(height: 8),
+              Text(
+                'a screenshot of the closed trade from your platform, or its copied text. doji fills what it can read.',
+                style: DojiType.callout.copyWith(fontSize: 14),
+              ),
+              const SizedBox(height: 12),
+              DojiButton(
+                label: _reading ? 'reading…' : 'read a screenshot',
+                size: DojiButtonSize.regular,
+                onPressed: _reading ? null : () => unawaited(_readScreenshot()),
+              ),
+              const SizedBox(height: 8),
+              DojiButton(
+                label: 'paste trade text',
+                variant: DojiButtonVariant.outline,
+                size: DojiButtonSize.regular,
+                onPressed: _reading ? null : () => unawaited(_pasteText()),
+              ),
+              if (_readLine != null) ...[const SizedBox(height: 10), TerminalLine(_readLine!)],
+            ],
+          ),
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -400,6 +522,7 @@ class _ManualTradeScreenState extends ConsumerState<ManualTradeScreen> {
             ],
           ),
         pair(timeTile('opened', _opened, true), timeTile('closed', _closed, false)),
+        ChartStrip(paths: _charts, onAdd: () => unawaited(_addChart()), onRemove: _removeChart),
         if (d.error != null)
           TerminalLine(d.error!, tone: TerminalTone.tilt)
         else if (d.pnl != null)

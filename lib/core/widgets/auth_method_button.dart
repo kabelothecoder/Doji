@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -12,8 +14,9 @@ enum AuthButtonTitle { signIn, continueWith }
 /// Design system: `AuthMethodButton` (auth component spec, A1 · A2 · A5).
 ///
 /// Brand buttons keep their official sentence case; email stays lowercase.
-/// STAND-IN glyphs: ship the official SignInWithAppleButton and Google's G
-/// asset when real auth lands (see design/SOURCE.md › open items).
+/// Apple is the official `SignInWithAppleButton` (white style, sized with the
+/// text scale); while loading it shows doji's own pill. Google uses Google's
+/// "G" (`assets/svg/google_g.svg`) on the dark branded pill.
 class AuthMethodButton extends StatelessWidget {
   const AuthMethodButton({
     super.key,
@@ -39,6 +42,27 @@ class AuthMethodButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (method == AuthMethod.apple && !loading) {
+      // The package sizes its text from the height, so scale the height and not the text.
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      return Semantics(
+        button: true,
+        enabled: onPressed != null,
+        label: label,
+        onTap: onPressed,
+        child: ExcludeSemantics(
+          child: MediaQuery.withNoTextScaling(
+            child: SignInWithAppleButton(
+              text: label,
+              height: 56 * scale,
+              style: SignInWithAppleButtonStyle.white,
+              borderRadius: BorderRadius.circular(DojiRadius.pill),
+              onPressed: onPressed,
+            ),
+          ),
+        ),
+      );
+    }
     const white = Color(0xFFFFFFFF);
     const black = Color(0xFF000000);
     const googleFg = Color(0xFFE3E3E3);
@@ -59,16 +83,7 @@ class AuthMethodButton extends StatelessWidget {
     };
     final Widget glyph = switch (method) {
       AuthMethod.apple => Icon(Icons.apple, size: 22, color: fg),
-      AuthMethod.google => Container(
-        width: 22,
-        height: 22,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: white, shape: BoxShape.circle),
-        child: const Text(
-          'G',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF4285F4)),
-        ),
-      ),
+      AuthMethod.google => SvgPicture.asset('assets/svg/google_g.svg', width: 20, height: 20),
       AuthMethod.email => Icon(Icons.mail_outline_rounded, size: 22, color: fg),
     };
     final radius = BorderRadius.circular(DojiRadius.pill);

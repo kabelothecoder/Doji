@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../../core/theme/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../gym/data/gym_repository.dart';
 import '../../home/presentation/home_controller.dart';
+import '../../onboarding/data/onboarding_repository.dart';
 import '../data/badge_repository.dart';
 import '../domain/me.dart';
 
@@ -25,6 +28,7 @@ class MeScreen extends ConsumerWidget {
     final streak = keptStreak(kept);
     final badges = ref.watch(badgesProvider);
     final name = profile.name ?? 'trader';
+    final score = ref.watch(dojiScoreProvider);
     final cur = kRanks.indexWhere((r) => r.$1 == profile.rank).clamp(0, kRanks.length - 1);
 
     return MeScaffold(
@@ -59,6 +63,16 @@ class MeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: DojiType.headline.copyWith(fontSize: 22)),
+                  DojiButton(
+                    label: profile.handle == null ? 'add a handle' : '@${profile.handle}',
+                    semanticLabel: profile.handle == null
+                        ? 'add a handle'
+                        : 'handle @${profile.handle}, change',
+                    variant: DojiButtonVariant.text,
+                    size: DojiButtonSize.small,
+                    expand: false,
+                    onPressed: () => unawaited(showHandleSheet(context)),
+                  ),
                   const SizedBox(height: 8),
                   RankPill(code: kRanks[cur].$1, name: kRanks[cur].$2),
                 ],
@@ -73,16 +87,25 @@ class MeScreen extends ConsumerWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _Eyebrow('DOJI SCORE'),
-                  // TODO(next-slice): the real score once its model exists.
-                  Text('812', style: DojiType.score.copyWith(fontSize: 48)),
-                ],
+              Semantics(
+                container: true,
+                label: score == null
+                    ? 'doji score: not enough reviewed trades yet'
+                    : 'doji score $score of 1000, last $kScoreDays days',
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Eyebrow('DOJI SCORE'),
+                      score == null
+                          ? Text('review $kScoreMinTrades trades to score', style: DojiType.callout)
+                          : Text('$score', style: DojiType.score.copyWith(fontSize: 48)),
+                      Text('last $kScoreDays days', style: DojiType.hint.copyWith(fontSize: 11)),
+                    ],
+                  ),
+                ),
               ),
-              const _SampleTag('sample data'),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -328,19 +351,75 @@ class _Eyebrow extends StatelessWidget {
   Widget build(BuildContext context) => Text(text, style: DojiType.label.copyWith(fontSize: 11));
 }
 
-class _SampleTag extends StatelessWidget {
-  const _SampleTag(this.text);
+/// Lowercase a–z, 0–9 and _, 3 to 20 long.
+final kHandlePattern = RegExp(r'^[a-z0-9_]{3,20}$');
 
-  final String text;
+/// Edits [ProfileDoji.handle] (saved to profile.doji at once). Empty removes it.
+// TODO(backend): check the handle is free once accounts sync.
+Future<void> showHandleSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: DojiColors.elevated1,
+  builder: (_) => const _HandleSheet(),
+);
+
+class _HandleSheet extends ConsumerStatefulWidget {
+  const _HandleSheet();
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: DojiColors.separator),
+  ConsumerState<_HandleSheet> createState() => _HandleSheetState();
+}
+
+class _HandleSheetState extends ConsumerState<_HandleSheet> {
+  late final _text = TextEditingController(text: ref.read(homeProfileProvider).handle);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  String get _value => _text.text.trim().toLowerCase().replaceFirst(RegExp('^@'), '');
+  bool get _valid => _value.isEmpty || kHandlePattern.hasMatch(_value);
+
+  Future<void> _save() async {
+    final repo = ref.read(onboardingRepositoryProvider);
+    final p = repo.loadProfile();
+    if (p != null) await repo.saveProfile(p.copyWith(handle: _value.isEmpty ? null : _value));
+    ref.invalidate(homeProfileProvider);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('your handle', style: DojiType.headline),
+          const SizedBox(height: 6),
+          Text('shown on your share card. letters, numbers and _, 3 to 20.', style: DojiType.callout),
+          const SizedBox(height: 16),
+          DojiTextField(
+            controller: _text,
+            hint: 'handle',
+            semanticLabel: 'handle',
+            autocorrect: false,
+            enableSuggestions: false,
+            hasError: !_valid,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (!_valid) ...[
+            const SizedBox(height: 8),
+            const TerminalLine('letters, numbers and _ only, 3 to 20.', tone: TerminalTone.tilt),
+          ],
+          const SizedBox(height: 16),
+          DojiButton(label: 'save', onPressed: _valid ? _save : null),
+        ],
+      ),
     ),
-    child: Text(text, style: DojiType.label.copyWith(fontSize: 10, color: DojiColors.textSecondary)),
   );
 }
 

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/data/consent_repository.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
@@ -82,6 +84,10 @@ class SettingsScreen extends ConsumerWidget {
           rows: user == null
               ? [_Row(label: 'sign in to sync', onTap: () => unawaited(context.push(Routes.signIn)))]
               : [
+                  _Row(
+                    label: 'withdraw consent',
+                    onTap: () => unawaited(_withdrawConsent(context, ref, user.id)),
+                  ),
                   _Row(label: 'sign out', onTap: () => unawaited(showSignOutSheet(context, ref))),
                   _Row(
                     label: 'delete account',
@@ -93,6 +99,20 @@ class SettingsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Withdraws the A7 agreement on this device: the account goes back to
+/// "pending", so the consent screen shows on the next launch.
+Future<void> _withdrawConsent(BuildContext context, WidgetRef ref, String userId) async {
+  final ok = await showDojiAlert(
+    context,
+    title: 'withdraw consent?',
+    message: 'doji will ask you to agree again the next time it opens. nothing else changes.',
+    destructiveLabel: 'withdraw',
+  );
+  if (!ok) return;
+  // "save": agreeing again keeps this device's setup. TODO(backend): record the withdrawal on the account too.
+  await ref.read(consentRepositoryProvider).markPending(userId, 'save');
 }
 
 class _Group extends StatelessWidget {

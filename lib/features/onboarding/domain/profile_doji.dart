@@ -28,6 +28,9 @@ abstract class ProfileDoji with _$ProfileDoji {
   const factory ProfileDoji({
     String? name,
 
+    /// The trader's public handle, without the @ (me tab, share card). Lowercase a–z, 0–9, _.
+    String? handle,
+
     /// lt_6m | 6_24m | 2_5y | 5y_plus
     String? experience,
 

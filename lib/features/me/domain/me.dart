@@ -1,4 +1,5 @@
 import '../../../core/widgets/grid_cell.dart';
+import '../../journal/domain/process_grade.dart';
 import '../../journal/domain/trade.dart';
 
 /// The rank ladder (Doji Me Phone › RANK LADDER), lowest first.
@@ -148,3 +149,31 @@ Set<String> earnedBadgeIds(List<Trade> trades, Set<DateTime> practiceDays) {
     if (practiceDays.length >= 10) 'practice10',
   };
 }
+
+/// The doji score, 0–1000, over the last [kScoreDays] days before [now]:
+///
+///   500 × kept days ÷ days with reviewed trades   (`keptDays`)
+/// + 300 × trades that kept the plan ÷ reviewed trades   (`PlanFollowed.yes`)
+/// + 200 × min(1, practice days ÷ [kScorePracticeDays])   (finished drill sets)
+///
+/// Rounded. Null under [kScoreMinTrades] reviewed trades in the window: too
+/// few to score. Process only: never money, never the result.
+int? dojiScore({required List<Trade> trades, required Set<DateTime> practiceDays, required DateTime now}) {
+  final from = now.subtract(const Duration(days: kScoreDays));
+  final reviewed = [
+    for (final t in trades)
+      if (t.plan != null && t.closedAt.isAfter(from) && !t.closedAt.isAfter(now)) t,
+  ];
+  if (reviewed.length < kScoreMinTrades) return null;
+  final days = keptDays(reviewed);
+  final kept = days.isEmpty ? 0.0 : days.values.where((k) => k).length / days.length;
+  final plan = reviewed.where((t) => t.plan == PlanFollowed.yes).length / reviewed.length;
+  final fromDay = _day(from);
+  final practice = practiceDays.where((d) => !d.isBefore(fromDay) && !d.isAfter(now)).length;
+  final drills = (practice / kScorePracticeDays).clamp(0.0, 1.0);
+  return (500 * kept + 300 * plan + 200 * drills).round();
+}
+
+const kScoreDays = 28;
+const kScoreMinTrades = 5;
+const kScorePracticeDays = 12;

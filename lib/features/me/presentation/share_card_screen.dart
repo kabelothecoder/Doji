@@ -107,7 +107,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     final rank = kRanks.firstWhere((r) => r.$1 == profile.rank, orElse: () => kRanks.first);
     final card = ShareCard(
       format: _format,
-      name: profile.name ?? 'trader',
+      name: profile.handle == null ? profile.name ?? 'trader' : '@${profile.handle}',
       rank: rank,
       streak: streak,
       kept: kept,

@@ -26,6 +26,7 @@ import '../features/replay/presentation/replay_pick_screen.dart';
 import '../features/replay/presentation/replay_screen.dart';
 import '../features/coach/presentation/coach_history_screen.dart';
 import '../features/coach/presentation/coach_screen.dart';
+import '../features/home/presentation/notifications_screen.dart';
 import '../features/mood/presentation/mood_screen.dart';
 import '../features/home/presentation/close_day_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -50,6 +51,7 @@ import '../features/panic/presentation/panic_screen.dart';
 import '../features/me/presentation/me_screen.dart';
 import '../features/me/presentation/share_card_screen.dart';
 import 'routes.dart';
+import '../features/journal/presentation/insights_screen.dart';
 import '../features/mind/presentation/mind_screens.dart';
 import 'shell/app_shell.dart';
 import 'shell/main_tab.dart';
@@ -118,9 +120,24 @@ GoRouter buildRouter({String initialLocation = Routes.intro}) => GoRouter(
                 ),
                 // The trades list and market search keep the tab bar (as drawn).
                 routes: [
+                  if (tab == MainTab.home)
+                    GoRoute(path: 'notifications', builder: (c, s) => const NotificationsScreen()),
                   if (tab == MainTab.journal) ...[
                     GoRoute(path: 'trades', builder: (c, s) => const TradesScreen()),
                     GoRoute(path: 'mood', builder: (c, s) => const MoodScreen()),
+                    GoRoute(
+                      path: 'insights',
+                      builder: (c, s) => const InsightsScreen(),
+                      routes: [
+                        GoRoute(
+                          path: ':id',
+                          builder: (c, s) => InsightDetailScreen(
+                            id: s.pathParameters['id'] ?? '',
+                            toTrades: s.uri.queryParameters['trades'] == '1',
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                   if (tab == MainTab.markets)
                     GoRoute(path: 'search', builder: (c, s) => const MarketSearchScreen()),
@@ -172,7 +189,14 @@ GoRouter buildRouter({String initialLocation = Routes.intro}) => GoRouter(
     ),
     GoRoute(
       path: Routes.coach,
-      pageBuilder: (c, s) => _cover(c, s, CoachScreen(listen: s.uri.queryParameters['listen'] == '1')),
+      pageBuilder: (c, s) => _cover(
+        c,
+        s,
+        CoachScreen(
+          listen: s.uri.queryParameters['listen'] == '1',
+          calm: s.uri.queryParameters['calm'] == '1',
+        ),
+      ),
     ),
     GoRoute(path: Routes.shareCard, builder: (c, s) => const ShareCardScreen()),
     GoRoute(path: Routes.panic, pageBuilder: (c, s) => _cover(c, s, const PanicScreen())),

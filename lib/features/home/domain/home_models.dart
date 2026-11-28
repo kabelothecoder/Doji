@@ -62,7 +62,6 @@ class HomeSnapshot {
     required this.usage,
     required this.losses,
     required this.lossesToCooldown,
-    required this.score,
     required this.streak,
     this.accountNote,
     this.payout = const [],
@@ -78,7 +77,6 @@ class HomeSnapshot {
   final List<RuleUsage> usage;
   final int losses;
   final int lossesToCooldown;
-  final int score;
   final int? streak;
 
   /// Where the loss % and drawdown come from when the account is linked:
@@ -169,7 +167,6 @@ class HomeSnapshot {
       ],
       losses: day.lossStreak,
       lossesToCooldown: 3,
-      score: 812, // sample data, labelled as such on screen
       streak: null, // TODO(next-slice): "[n] days" from the grid
       accountNote: accountNote,
       walkAway: walkAwayNow(trades, at, rules: rules, accountSize: accountSize),

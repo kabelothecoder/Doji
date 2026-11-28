@@ -9,6 +9,7 @@ import '../../analyst/presentation/analyst_controller.dart';
 import '../../backtest/data/backtest_repository.dart';
 import '../../gym/data/gym_repository.dart';
 import '../../me/data/badge_repository.dart';
+import '../../journal/data/insights_repository.dart';
 import '../../mind/data/mind_repository.dart';
 import '../../history/history.dart';
 import '../../../app/routes.dart';
@@ -31,7 +32,10 @@ import '../../plans/presentation/plans_controller.dart';
 import '../data/consent_repository.dart';
 import '../data/fake_auth_repository.dart';
 import '../domain/auth_repository.dart';
+import '../../home/data/home_store.dart';
+import '../../home/presentation/home_controller.dart';
 import '../../panic/data/market_pause.dart';
+import '../../panic/data/trusted_contact.dart';
 
 /// Where the flow started: A1 "welcome back" or A2 "save your setup".
 enum AuthIntent { signIn, save }
@@ -486,12 +490,19 @@ class AccountActions {
     // Mind toolkit: favourites, own affirmations, read state, prompt answers.
     await _ref.read(mindRepositoryProvider).clear();
     _ref.invalidate(mindControllerProvider);
+    // Insight watch / hide / rules and imported trades put off with "later".
+    await _ref.read(insightsRepositoryProvider).clear();
+    _ref.invalidate(insightPrefsProvider);
     await _ref.read(historyRepositoryProvider).clear();
     await _ref.read(brokerLinkRepositoryProvider).clear();
     await _ref.read(consentRepositoryProvider).clear();
     await _ref.read(appLockControllerProvider.notifier).reset();
     await _ref.read(billingRepositoryProvider).clear();
     await _ref.read(marketPauseProvider.notifier).stop();
+    await _ref.read(trustedContactProvider.notifier).clear();
+    await _ref.read(noticeLogProvider.notifier).clear();
+    await _ref.read(openRepositoryProvider).clear();
+    _ref.invalidate(homeControllerProvider);
     _ref.invalidate(entitlementProvider);
     _ref.read(authSessionProvider.notifier).set(null);
     _ref.invalidate(onboardingControllerProvider);

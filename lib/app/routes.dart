@@ -14,6 +14,12 @@ abstract final class Routes {
   static const coach = '/coach';
   static const coachListening = '/coach?listen=1';
 
+  /// The coach from the panic flow: calm mode.
+  static const coachCalm = '/coach?calm=1';
+
+  /// The notification centre (home tab, bar stays).
+  static const notifications = '/home/notifications';
+
   // Panic flow (design: Doji Panic Phone): a full-screen cover.
   static const panic = '/panic';
 
@@ -23,6 +29,11 @@ abstract final class Routes {
 
   /// Mood: check-in, tracker, trends (journal tab, bar stays).
   static const mood = '/journal/mood';
+
+  /// Insights feed and one insight (Doji Trade Journal Phone › insights, insight), bar stays.
+  static const insights = '/journal/insights';
+  static String insight(String id, {bool trades = false}) =>
+      '$insights/${Uri.encodeComponent(id)}${trades ? '?trades=1' : ''}';
   static const addTrade = '/journal/add';
   static const tradeDetailPattern = '/journal/trade/:id';
 

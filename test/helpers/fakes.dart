@@ -1,3 +1,4 @@
+import 'package:doji_app/core/helplines.dart';
 import 'package:doji_app/core/haptics/doji_haptics.dart';
 import 'package:doji_app/core/platform/connectivity.dart';
 import 'package:doji_app/core/platform/reminders.dart';
@@ -156,6 +157,7 @@ List<Override> testOverrides(
   Reminders? reminders,
   MarketData? market,
   StrategyParser? parser,
+  String? region = 'ZA',
 }) => [
   sharedPreferencesProvider.overrideWithValue(prefs),
   timeZoneServiceProvider.overrideWithValue(const FakeTimeZoneService()),
@@ -180,6 +182,8 @@ List<Override> testOverrides(
   ),
   briefChatProvider.overrideWithValue(const FakeBriefChat(latency: Duration.zero)),
   remindersProvider.overrideWithValue(reminders ?? FakeReminders()),
+  // doji's home region, so the helpline is SADAG unless a test says otherwise.
+  helplineRegionProvider.overrideWithValue(region),
 ];
 
 /// Reminders the test can read back; answers [result] without the OS.

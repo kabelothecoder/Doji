@@ -57,6 +57,10 @@ class JournalController extends Notifier<List<Trade>> {
   Future<void> review(String id, TradeReview review) =>
       _set([for (final t in state) t.id == id ? t.withReview(review, clock.now().toUtc()) : t]);
 
+  /// Replaces trade [id]'s chart screenshots.
+  Future<void> setCharts(String id, List<String> paths) =>
+      _set([for (final t in state) t.id == id ? t.withCharts(paths) : t]);
+
   Future<void> remove(String id) => _set([
     for (final t in state)
       if (t.id != id) t,
@@ -70,37 +74,22 @@ class JournalController extends Notifier<List<Trade>> {
 
 final journalControllerProvider = NotifierProvider<JournalController, List<Trade>>(JournalController.new);
 
-/// What the journal screens are showing: period, unit, filters and the
-/// calendar day picked. In memory; the journal opens on this month, in R.
+/// What the journal screens are showing: period, unit and filters.
+/// In memory; the journal opens on this month, in R.
 class JournalViewState {
   const JournalViewState({
     this.period = JournalPeriod.month,
     this.unit = ResultUnit.r,
     this.filter = const TradeFilter(),
-    this.selectedDay,
   });
 
   final JournalPeriod period;
   final ResultUnit unit;
   final TradeFilter filter;
 
-  /// Day of the current month picked on the calendar.
-  final int? selectedDay;
-
-  JournalViewState copyWith({
-    JournalPeriod? period,
-    ResultUnit? unit,
-    TradeFilter? filter,
-    Object? selectedDay = _keep,
-  }) => JournalViewState(
-    period: period ?? this.period,
-    unit: unit ?? this.unit,
-    filter: filter ?? this.filter,
-    selectedDay: identical(selectedDay, _keep) ? this.selectedDay : selectedDay as int?,
-  );
+  JournalViewState copyWith({JournalPeriod? period, ResultUnit? unit, TradeFilter? filter}) =>
+      JournalViewState(period: period ?? this.period, unit: unit ?? this.unit, filter: filter ?? this.filter);
 }
-
-const Object _keep = Object();
 
 /// The trades taken on the active account (Home, the brief, the coach, the rail).
 final activeAccountTradesProvider = Provider.autoDispose<List<Trade>>((ref) {
@@ -123,12 +112,11 @@ class JournalView extends Notifier<JournalViewState> {
     );
   }
 
-  void setPeriod(JournalPeriod p) => state = state.copyWith(period: p, selectedDay: null);
+  void setPeriod(JournalPeriod p) => state = state.copyWith(period: p);
   void setUnit(ResultUnit u) => state = state.copyWith(unit: u);
   void toggleFilter(FilterGroup g, String value) =>
       state = state.copyWith(filter: state.filter.toggled(g, value));
   void clearFilter() => state = state.copyWith(filter: const TradeFilter());
-  void selectDay(int? day) => state = state.copyWith(selectedDay: state.selectedDay == day ? null : day);
 }
 
 final journalViewProvider = NotifierProvider<JournalView, JournalViewState>(JournalView.new);

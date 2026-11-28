@@ -55,6 +55,7 @@ class AppHarness {
     FakeReminders? reminders,
     MarketData? market,
     StrategyParser? parser,
+    String? region = 'ZA',
     List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
@@ -87,6 +88,7 @@ class AppHarness {
           reminders: notes,
           market: market,
           parser: parser,
+          region: region,
         ),
         ...overrides,
         routerProvider.overrideWith((ref) {

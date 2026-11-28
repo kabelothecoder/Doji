@@ -29,6 +29,7 @@ import '../../me/domain/me.dart';
 import '../domain/home_models.dart';
 import 'home_controller.dart';
 import 'post_trade_sheet.dart';
+import '../../panic/data/market_pause.dart';
 import 'widgets/ai_brief_card.dart';
 import 'widgets/home_alerts.dart';
 import 'widgets/home_card.dart';
@@ -95,6 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final railBrief = wide ? ref.watch(pairBriefProvider(snap.instruments.first)).value : null;
     final zone = userZoneFromProfile(profile);
     final focus = ref.watch(focusRuleProvider);
+    final paused = ref.watch(marketPauseProvider);
 
     final evening = isEvening();
     final zero = isDayZero(profile);
@@ -117,7 +119,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final cards = <Widget>[
       // TODO(next-slice): pass onBell once the notification centre exists.
-      HomeHeader(name: snap.name, rank: snap.rank, evening: evening),
+      HomeHeader(
+        name: snap.name,
+        rank: snap.rank,
+        evening: evening,
+        onBell: () => unawaited(context.push(Routes.notifications)),
+      ),
       if (snap.tilt)
         TiltBanner(
           losses: snap.losses,
@@ -172,7 +179,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onTap: _startOpen,
         ),
       ] else ...[
-        _ScoreGridCard(snap: snap, days: days, todayIndex: todayIndex, practice: practice),
+        _ScoreGridCard(
+          snap: snap,
+          score: ref.watch(dojiScoreProvider),
+          days: days,
+          todayIndex: todayIndex,
+          practice: practice,
+        ),
         OpenCard(doneAt: state.openDoneAt, mood: state.mood, onStart: _startOpen),
         AiBriefCard(instruments: snap.instruments),
         RulesTodayCard(usage: snap.usage, note: snap.accountNote, onLogTrade: _logTrade),
@@ -220,7 +233,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: _railOpen
                               ? DojiRailPanel(
                                   instrument: instrumentLabel(snap.instruments.first),
-                                  strategyLine: railBrief == null
+                                  strategyLine: paused != null
+                                      ? 'market views paused until '
+                                            '${TimeOfDay.fromDateTime(paused.toLocal()).format(context)}'
+                                      : railBrief == null
                                       ? 'measuring…'
                                       : '${railBrief.strategyName ?? 'your rules'} · '
                                             '${railBrief.metCount}/${railBrief.conditions.length} · '
@@ -284,7 +300,11 @@ class _ScoreGridCard extends StatelessWidget {
     required this.days,
     required this.todayIndex,
     this.practice = const {},
+    this.score,
   });
+
+  /// [dojiScore]; null = not enough reviewed trades yet.
+  final int? score;
 
   /// Grid indexes of days with a finished drill set.
   final Set<int> practice;
@@ -306,26 +326,19 @@ class _ScoreGridCard extends StatelessWidget {
           children: [
             Semantics(
               container: true,
-              label: 'doji score ${snap.score}, sample data',
+              label: score == null
+                  ? 'doji score: not enough reviewed trades yet'
+                  : 'doji score $score of 1000',
               child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('DOJI SCORE', style: DojiType.label.copyWith(fontSize: 11)),
-                    Text('${snap.score}', style: DojiType.score.copyWith(fontSize: 52)),
+                    score == null
+                        ? Text('review $kScoreMinTrades trades to score', style: DojiType.callout)
+                        : Text('$score', style: DojiType.score.copyWith(fontSize: 52)),
                   ],
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: DojiColors.separator),
-                ),
-                child: Text('sample data', style: DojiType.hint.copyWith(fontSize: 10)),
               ),
             ),
             Semantics(

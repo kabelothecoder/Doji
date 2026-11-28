@@ -15,6 +15,7 @@ import '../data/supabase_brief.dart';
 import '../domain/brief_allowance.dart';
 import '../domain/candle.dart';
 import '../domain/market_data.dart';
+import '../../home/data/home_store.dart';
 import '../domain/market_format.dart';
 import '../domain/pair_brief.dart';
 import '../domain/strategy_reading.dart';
@@ -157,7 +158,19 @@ class BriefReminders extends Notifier<Map<String, DateTime>> {
           title: 'check $name again',
           body: '${check.why}. your brief is measured against your strategy.',
         );
-    if (result == ReminderResult.scheduled) state = {...state, symbol: check.at};
+    if (result == ReminderResult.scheduled) {
+      state = {...state, symbol: check.at};
+      await ref
+          .read(noticeLogProvider.notifier)
+          .add(
+            Notice(
+              kind: NoticeKind.reminder,
+              title: 'check $name again',
+              body: '${check.why}.',
+              at: check.at,
+            ),
+          );
+    }
     return result;
   }
 }

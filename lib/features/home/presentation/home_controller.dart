@@ -5,6 +5,7 @@ import '../../accounts/data/broker_link_repository.dart';
 import '../../journal/presentation/journal_controller.dart';
 import '../../onboarding/data/onboarding_repository.dart';
 import '../../onboarding/domain/profile_doji.dart';
+import '../data/home_store.dart';
 import '../domain/home_models.dart';
 
 /// Auto-disposed: sign-in, sign-out and delete rewrite the stored profile.
@@ -54,12 +55,22 @@ class HomeState {
 
 const Object _keep = Object();
 
-/// In-memory for now. TODO(next-slice): persist the open, mood, close-day
-/// reflection and mindset score (shared_preferences, then Supabase), and
-/// reset the day at local midnight.
+/// The open, its mood and the close-your-day reflection are kept for the
+/// local day in `doji.open.v1` ([OpenRepository]); the checklist ticks and the
+/// last emotion stay in memory.
 class HomeController extends Notifier<HomeState> {
   @override
-  HomeState build() => const HomeState();
+  HomeState build() {
+    final r = ref.read(openRepositoryProvider).today();
+    return r == null
+        ? const HomeState()
+        : HomeState(mood: r.mood, openDoneAt: r.openDoneAt, dayClosed: r.dayClosed);
+  }
+
+  OpenRecord get _record => ref.read(openRepositoryProvider).today() ?? OpenRecord(day: localDay());
+
+  Future<void> _save(OpenRecord Function(OpenRecord r) change) =>
+      ref.read(openRepositoryProvider).save(change(_record));
 
   void toggleTask(SetupTask task) {
     final next = {...state.doneTasks};
@@ -76,11 +87,35 @@ class HomeController extends Notifier<HomeState> {
 
   void startOpen() => state = state.copyWith(mood: null);
 
-  void completeOpen() => state = state.copyWith(openDoneAt: clock.now());
+  Future<void> completeOpen() {
+    state = state.copyWith(openDoneAt: clock.now());
+    return _save(
+      (r) => OpenRecord(
+        day: r.day,
+        mood: state.mood,
+        openDoneAt: state.openDoneAt,
+        dayClosed: r.dayClosed,
+        wentToPlan: r.wentToPlan,
+        doDifferently: r.doDifferently,
+        mindset: r.mindset,
+      ),
+    );
+  }
 
-  /// TODO(next-slice): save [wentToPlan], [doDifferently] and [mindset].
-  void closeDay({String wentToPlan = '', String doDifferently = '', int mindset = 7}) =>
-      state = state.copyWith(dayClosed: true);
+  Future<void> closeDay({String wentToPlan = '', String doDifferently = '', int mindset = 7}) {
+    state = state.copyWith(dayClosed: true);
+    return _save(
+      (r) => OpenRecord(
+        day: r.day,
+        mood: r.mood,
+        openDoneAt: r.openDoneAt,
+        dayClosed: true,
+        wentToPlan: wentToPlan.trim(),
+        doDifferently: doDifferently.trim(),
+        mindset: mindset,
+      ),
+    );
+  }
 
   /// TODO(next-slice): save against the latest trade in the journal (the review
   /// sheet already stores the emotion before and after for a reviewed trade).

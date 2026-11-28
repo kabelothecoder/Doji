@@ -11,6 +11,7 @@ import '../../../markets/domain/market_format.dart';
 import '../../../markets/domain/pair_brief.dart';
 import '../../../markets/presentation/pair_detail_controller.dart';
 import '../../../onboarding/domain/user_zone.dart';
+import '../../../panic/data/market_pause.dart';
 import 'home_card.dart';
 
 /// Design spec `AiBriefCard`: the brief for the selected instrument, measured
@@ -40,6 +41,7 @@ class _AiBriefCardState extends ConsumerState<AiBriefCard> {
     final b = brief.value;
     final met = b?.metCount ?? 0;
     final total = b?.conditions.length ?? 0;
+    final paused = ref.watch(marketPauseProvider);
     return HomeCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,6 +67,14 @@ class _AiBriefCardState extends ConsumerState<AiBriefCard> {
             ],
           ),
           const SizedBox(height: 12),
+          // The panic flow's 24-hour pause: the rules stay, 1b writes nothing.
+          if (paused != null) ...[
+            TerminalLine(
+              'market views paused until ${TimeOfDay.fromDateTime(paused.toLocal()).format(context)}. '
+              'your rules still stand.',
+            ),
+            const SizedBox(height: 12),
+          ],
           if (b == null)
             brief.hasError
                 ? const TerminalLine("couldn't measure your conditions.", tone: TerminalTone.tilt)

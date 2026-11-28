@@ -14,7 +14,7 @@ All designed UI is built before any more backend work. While this phase lasts:
 - Order: auth A5–A7 (done) → panic flow (done) → Me (profile, grid, badges, share card done) → coach
   states (summary, saved, distress, transcript, voice minutes) + mood (check-in, emotion tracker,
   trends) (done) → mind toolkit (scorecard, prompts, affirmations, reading) (done) → journal (insights feed,
-  imported trade).
+  imported trade) (done).
 - Sync each slice's design file into `design/handoff/` when the slice starts (see
   `design/SOURCE.md` › Not synced yet), read-only.
 - Backend work (sync, deploys, real billing, real sign-in, `delete-account`) starts after this list.
@@ -69,8 +69,9 @@ lib/
                   presentation/ accounts_controller · accounts_screen · account_editor_screen · broker_link_section
     plans/        domain/plans.dart (catalogue, prices, recommendPlan) · data/billing_repository.dart (FAKE store)
                   presentation/ plans · compare · success/failed · manage subscription · upsell_sheet · widgets/
-    home/         domain/home_models.dart (HomeSnapshot.fromJournal; score, grid, brief still SAMPLE) · presentation/
-                  home_screen · open_screen · close_day_screen · post_trade_sheet · home_controller (in-memory) · widgets/
+    home/         domain/home_models.dart (HomeSnapshot.fromJournal; streak and news still SAMPLE) · presentation/
+                  home_screen · open_screen · close_day_screen · post_trade_sheet · notifications_screen · home_controller ·
+                  widgets/ · data/home_store (doji.open.v1, doji.notices.v1)
     journal/      domain/ trade · trade_math · journal_stats · process_grade · trade_filter · formatting
                   data/journal_repository.dart (shared_preferences) · presentation/ journal · trades · manual_trade ·
                   trade_detail · review_sheet · filters_sheet · journal_controller · widgets/
@@ -127,8 +128,9 @@ Built: A1–A4e, A5–A7, A9, A10, A8 app lock, A11–A12.
   (`AuthFlowState.pending`). Both boxes required. `ConsentRepository` (`doji.consent.v1`, versioned
   by `kConsentVersion`: bump it when the terms change) marks a new account pending, so launch
   (`decideLaunchRoute(needsConsent:)`) brings A7 back until it is agreed. Terms / privacy open a
-  sheet saying they are published before launch; the "withdraw anytime in settings" row is not
-  built. Consent is device-only (TODO(backend): store it on the account).
+  sheet saying they are published before launch. Settings › "withdraw consent" (signed in, after an alert)
+  marks the account pending again (intent save, so agreeing keeps this device's setup) and launch shows A7.
+  Consent is device-only (TODO(backend): store it on the account).
 - After any sign-in, screens go to `AuthFlowState.next` (A7, A6 or A9), never straight to A9.
 
 - `authRepositoryProvider` picks `SupabaseAuthRepository` when Supabase started
@@ -140,6 +142,8 @@ Built: A1–A4e, A5–A7, A9, A10, A8 app lock, A11–A12.
   `000000` = expired. Apple/Google return sample `@example.com` identities. An email with `+apple` /
   `+google` before the `@` (or a stored Apple / Google account's email) shows A5. Every new fake
   account (including the samples on a fresh device) goes through A7.
+- Buttons: Apple is the official `SignInWithAppleButton` (package `sign_in_with_apple`, white, height scaled
+  with the text); Google shows Google's G (`assets/svg/google_g.svg`) on its dark pill.
 - Method order is Apple, Google, email on **every** platform; screens look the
   same on iOS, Android and Windows (owner decision 2026-10-07). Planned real
   channels: iOS native; Android Google via Credential Manager + Apple via web
@@ -225,8 +229,8 @@ sheet) and `Doji Rail.dc.html`. Home is derived, not stored: day zero = the prof
 today (checklist), evening = `eveningFromHour` (17:00) via `clock`, tilt = 2 losses in a row
 today, day closed. Today's trades, loss, loss streak and the prop drawdown come from the journal
 (`HomeSnapshot.fromJournal`). The AI brief card and the rail's strategy line read the same brief
-as Markets 1b (`pairBriefProvider`); "open the brief" goes to 1b. The doji score (labelled
-"sample data") and the rail's next news are still SAMPLE (the grid reads the journal and gym, see Me tab); TODOs mark each feed hookup.
+as Markets 1b (`pairBriefProvider`); "open the brief" goes to 1b. The doji score is real (`dojiScoreProvider`, see
+Me tab); the streak and the rail's next news are still SAMPLE (the grid reads the journal and gym); TODOs mark each feed hookup.
 
 - **Wide rule** (`core/platform/layout.dart › isWideLayout`): always wide on Windows, else from
   900px. Plans and the shell both use it. Wide = `DojiNavRail` + the docked `DojiRailPanel`
@@ -236,7 +240,12 @@ as Markets 1b (`pairBriefProvider`); "open the brief" goes to 1b. The doji score
   real always-on-top window needs `window_manager`. The nav rail has no artwork; it reuses the
   bottom bar's items. The branch area is wrapped in `Semantics(container: true)` so the rail stays
   visible to screen readers (see Gotchas).
-- Not built: notification centre (bell is hidden), persistence of the open / reflection.
+- **Notification centre** (`/home/notifications`, `NotificationsScreen`, the bell on Home): `NoticeLog`
+  (`doji.notices.v1`, 50 kept) records 1b's check-again reminders and the panic check-in when they are
+  scheduled; the pause end comes from `marketPauseProvider`. Upcoming first, then earlier.
+- **The Open + reflection** are kept for the local day in `doji.open.v1` (`OpenRepository`: mood, done time,
+  day closed, the two reflection lines, mindset); another day starts empty. Sign out / delete clear both stores.
+  The checklist ticks and the last emotion stay in memory.
 
 ## Accounts and strategies (on this device)
 
@@ -321,7 +330,7 @@ the tab bar. Owner decisions (2026-10-24) are in `design/SOURCE.md` › Missing 
 - **Watchlist** rows (`WatchlistRow`): symbol, name, session badge (`sessionBadgeText`), sample
   price, and `StrategyStateBadge` from the brief's own conditions (`StrategyState.of`): met = all
   met, forming = at least half met, waiting = fewer than half. A count of rules, never a call.
-- "MEASURED AGAINST" shows the parsed setup, no version, and opens the active account's editor at
+- "MEASURED AGAINST" shows the parsed setup with its version ("· v2", `strategyVersion`) and opens the active account's editor at
   its strategy (`Routes.accountEditor(id, strategy: true)`).
 - **Search**: tabs all · forex · metals · indices · crypto · synthetics (`SearchClass`); oil shows
   under all. Add / remove saves profile.doji at once (`toggleWatchlist`, shared with 1b's
@@ -330,8 +339,7 @@ the tab bar. Owner decisions (2026-10-24) are in `design/SOURCE.md` › Missing 
   (`PairDetailScreen(embedded: true)`: no back, no Esc). Nothing opens until a row is picked
   (`marketsSelectionProvider`), so the free plan's one brief a day is never spent for the trader.
   Narrower, a row pushes 1b as on phones.
-- Not built (owner decision): ask doji, the chart image attach in the pair chat. Strategy versions now
-  exist (slice 05, see Accounts and strategies); the markets list still shows no version.
+- Not built (owner decision): ask doji, the chart image attach in the pair chat.
 
 ## Markets 1b, pair detail
 
@@ -343,8 +351,8 @@ rail. On wide screens it is the list's second pane.
 - **States** (Core Tabs › 01b): loading (cursor lines on the chart and the brief), market closed
   (chart at 40% + "market closed · opens …"), feed error ("price feed not responding." + try
   again, which asks for the quote, bars and brief again), no strategy yet (a card in place of
-  01/02/04; conditions and check-again still show). The design's "build my strategy" button is
-  not built: a strategy can't be edited after onboarding yet.
+  01/02/04; conditions and check-again still show; "build my strategy" opens the active account's
+  editor at its strategy).
 
 - **Boundaries**: `MarketData` is real per instrument (see Feeds); `FakeMarketData` (a smooth,
   deterministic sample path, bars only while the market is open, null for custom symbols) answers
@@ -472,7 +480,7 @@ Plan: `design/backtest-gym-plan.md`. No design file (design/SOURCE.md › Missin
 - Tests: `test/backtest/` (engine fixtures with known answers, history, refine + limits, copy scan of every
   string in the four features, flow + a11y), `test/replay/`, `test/gym/`, `test/goldens/practice_golden_test.dart`.
 - Not built: spread/costs, partial exits, trailing stops in the engine, other measurable entries than the
-  london break, real news history, intraday equity in the limits check, the markets list's version label.
+  london break, real news history, intraday equity in the limits check.
 
 ## Feeds (live prices, broker equity, rates)
 
@@ -588,7 +596,13 @@ coach" pushes it too.
   `test/goldens/mood_golden_test.dart` (history, transcript).
 - Not built: streaming the coach (the guard needs the whole reply first), text-to-speech in the
   chosen voice (only mic time is metered), the design's starters / context row / voices sheet /
-  transcript drawer, Windows dictation, and a tappable / region-specific helpline (SADAG is South African).
+  transcript drawer, Windows dictation, the region's helpline inside the fake / AI coach's crisis reply
+  (still SADAG).
+- **Helplines by region** (`core/helplines.dart`, `helplinesProvider` from `helplineRegionProvider` = the
+  device locale's country): ZA = SADAG; US/CA 988, GB/IE samaritans, AU lifeline, NZ 1737, IN tele-manas,
+  DE telefonseelsorge, FR 3114; anything else = 112 + SADAG. Tappable `tel:` rows (`HelplineButton`) on the
+  distress card, the coach footer and panic support. Tests run as ZA (`AppHarness.pump(region:)`).
+  TODO(backend): a reviewed, remotely updated list.
 
 ## Mood (on this device)
 
@@ -618,17 +632,21 @@ Source: `design/handoff/Doji Panic Phone.dc.html` (synced 2026-11-17). `PanicScr
 opened from Home's tilt banner ("i need a minute"). Six steps: breathe (`BreathingOrb`, 4-7-8, phase and
 countdown as text, still under reduce motion), ground (two tickable lines), pause (`marketPauseProvider`,
 `doji.panic.v1.pausedUntil`: 24 h with no written brief on 1b, optional reminder when it ends), talk (pushes the
-coach), support (SADAG, `tel:` via url_launcher; a device that can't call shows the number), later (schedules a
-09:00 check-in tomorrow). Sign out / delete clear the pause.
+coach in calm mode), support (SADAG, `tel:` via url_launcher; a device that can't call says so; a trusted contact
+row: name + number in a sheet, `trustedContactProvider`, `doji.panic.v1.contact`), later (schedules a 09:00 check-in
+tomorrow). The pause also shows on Home's brief card and the docked rail. Sign out / delete clear the pause and the
+contact.
 
-- Not built: the coach's calm mode (copy says "at your pace", not "calm mode"), the trusted contact row,
-  Guard (locking trading), the pledge backdrop, the pause on Home's brief card and the rail.
+- **Calm mode** (`/coach?calm=1`, `Routes.coachCalm`, `CoachScreen.calm`): a fixed opener (`kCalmOpener`), replies
+  cut to two sentences (`calmReply`, a reply with a phone number stays whole), typing at half speed, no upsell or
+  plan buttons. TODO(backend): send calm to `ai-coach`.
+- Not built: Guard (locking trading), the pledge backdrop.
 
 ## Me tab (on this device)
 
 Source: `design/handoff/Doji Me Phone.dc.html` (synced 2026-11-17, **abridged**: a summary of every screen;
-fetch the original with DesignSync for pixel work). `MeScreen` at `/me`: name + `RankPill`, doji score
-(812, "sample data") + streak, the year grid (two halves of 27 weeks from 1 jan; cells from `dayCell`, the same
+fetch the original with DesignSync for pixel work). `MeScreen` at `/me`: name + handle + `RankPill`, doji score
+(real, see below) + streak, the year grid (two halves of 27 weeks from 1 jan; cells from `dayCell`, the same
 `keptDaysProvider` + `practiceDaysProvider` as Home's MiniGrid: kept L4, broken L1, no reviewed trades L0, drill day = dot),
 rank ladder (`kRanks`, current = `ProfileDoji.rank`), what moves the score, menu (badges, mind toolkit, coach history,
 practice, settings) and "i blew my account" → `/panic`. `BadgesScreen` at `/me/badges`.
@@ -637,6 +655,13 @@ practice, settings) and "i blew my account" → `/panic`. `BadgesScreen` at `/me
   Unreviewed trades don't count; days without trades never break a streak. Streak = kept days in a row from
   the newest; the 7 / 30-day badges use the best run ever; first clean week = a Monday-start week with
   reviewed trades and no break. Founding is locked until accounts sync (TODO(backend)).
+- **Doji score** (`dojiScore` in `me.dart`, `dojiScoreProvider`; Me and Home): over the last 28 days,
+  500 × kept days ÷ days with reviewed trades + 300 × plan-kept trades ÷ reviewed trades + 200 × min(1, practice
+  days ÷ 12), rounded, 0–1000. Under 5 reviewed trades: "review 5 trades to score", no number. Process only.
+  TODO(backend): the server keeps it once accounts sync.
+- **Handle** (`ProfileDoji.handle`, no @, `kHandlePattern` a–z 0–9 _ 3–20): "add a handle" under the name opens a
+  sheet, saved to profile.doji at once; the share card shows `@handle` in place of the name. TODO(backend): check
+  it is free.
 - **Badges** (`earnedBadgeIds` → `badgesFor`): 7 / 30-day streak, first clean week (journal), first practice day,
   10 practice days (gym drill sets). Earned ids are stored with the date in `doji.badges.v1`
   (`BadgeRepository`, `earnedBadgesProvider`), so a badge stays earned if trades are later deleted. Sign out / delete
@@ -644,11 +669,10 @@ practice, settings) and "i blew my account" → `/panic`. `BadgesScreen` at `/me
   `lib/features/me`), `test/goldens/me_golden_test.dart`.
 - **Share card** (`/share`, `ShareCardScreen`; design `Doji Share Card`, synced 2026-11-17 byte-for-byte): story
   1080×1920 or post 1080×1080 (`ShareCard`, laid out at full size, `FittedBox` preview, text never scaled), logo,
-  name (no handle yet), grid, rank, streak; never money. `RepaintBoundary.toImage` → PNG → `ImageOut`
+  @handle (else the name), grid, rank, streak; never money. `RepaintBoundary.toImage` → PNG → `ImageOut`
   (`imageOutProvider`: `FilePicker.saveFile` for "save image", share_plus for "share"; tests override it via
   `AppHarness.pump(overrides:)`).
-- Not built: handle and founding number, mood,
-  the design's in-tab settings (the existing `/settings` is used), a real score.
+- Not built: founding number, mood, the design's in-tab settings (the existing `/settings` is used).
 
 ## Mind toolkit (on this device)
 
@@ -686,12 +710,42 @@ to parse is skipped, not fatal. Home (and the rail docked in it) reads the same
   the broker's figure. Trades without a risk are left out of R stats, and the count says so.
 - **Process grade A–F** (`process_grade.dart`) grades how the plan was followed, never the
   outcome: a losing trade that kept the plan can be an A. It comes from the review's tags.
+- **Home layout** (design: Doji Journal Home canvas, claude.ai/artifact/1JcxtSrozmsiF6pjXUQGur, 2026-11-28): filters → `JournalTiles`
+  (result, plan kept, kept days in a row, before-entry feeling) → `ProcessCalendar` (day colour = plan kept / broken / not
+  reviewed via `keptDays`, R as grey text, practice dot, month arrows back to the first trade, a tap lists that day's trades) →
+  reviews waiting, equity, stat row, insights, all trades, mood. Wide (`isWideLayout` and ≥ 1100px): calendar with a week column
+  (`weekColumn`) beside a 360px side column. Never a P&L-coloured day.
 - Stats and the equity curve in R or money (`ResultUnit`) per calendar period; insights stay
   locked under `kInsightsFromTrades` (20). The view (period, unit, filters) is in memory.
 - Sign out and delete clear the journal along with the profile (`auth_controller.dart`).
-- Not built: Supabase sync (the plan is in the TODO in `journal_repository.dart`), broker / CSV
-  import, insights beyond the analyst, the Windows workspace, the replay chart (a placeholder on
-  trade detail), and saving the rail's emotion log or the post-trade sheet against a trade.
+- **Insights** (`domain/insights.dart`, `findInsights`; design: Doji Trade Journal Phone › insights, insight + `Doji
+  Insight Card`, synced 2026-11-18): patterns in the active account's trades with an R, from
+  `kInsightsFromTrades` (20) trades, each needing `kInsightMinTrades` (3): entries from 15:00, the best setup
+  (edge), after 2 losses in a row the same day, graded A–B vs D–F (edge), the worst instrument, each mistake tag,
+  an emotion at 7+ before entry, wins with no setup. R only: never money or a rate (the design's "loses x% of the
+  time" and "you lose in n of n" became R totals; "early signal" became "small sample", `signal` is a banned word).
+  Under 10 trades = small sample. Leaks first. Feed `/journal/insights` (all · leaks · edges · watching, "ask your
+  journal" = the analyst sheet), detail `/journal/insights/:id` (`?trades=1` scrolls to THE TRADES; "see the trades"
+  lists them there, not a filtered trades list). Journal home shows the top two (`InsightsPreview`) above the
+  weekly review. Watch / not useful (+ undo) / "add as rule" (appends `Insight.rule` to the active strategy's
+  `stayOutWhen`) are stored in `doji.insights.v1` (`insightPrefsProvider`).
+- **Imported trade**: `TradeImport` (`data/trade_import.dart`) is the broker boundary. `Mt5TradeImport` (when Supabase runs and
+  the account has a broker link) reads the `mt5` function's `deals` action (MetaRPC `/PositionsHistory`, positions opened in the last
+  30 days): pnl = broker net (profit + commission + fee + swap), risk from the stop at close, id `mt5:<account>:<ticket>`. Else `NoTradeImport`.
+  Redeploy: `supabase functions deploy mt5`. `journalImportProvider` runs on each journal visit and saves new ids. The newest
+  unreviewed trade with `source` ≠ manual shows `ImportedTradeBanner` ("new trade imported · EURUSD long · −1R",
+  review · 20 sec = the review sheet, later = stored in `doji.insights.v1`). Sign out / delete clear it.
+- Tests: `test/journal/insights_*` (rules on fixtures, flow, a11y 1x/2x, copy scan), `test/goldens/insights_golden_test.dart`.
+- Not built: Supabase sync (the plan is in the TODO in `journal_repository.dart`), CSV import, the connect / syncing
+  / sync-error screens, the rule sheet (add as rule saves straight away), the insight's hour chart, the Windows workspace, entry / exit
+  markers on the replay, and saving the rail's emotion log or the post-trade sheet against a trade.
+- **Charts + reading screenshots** (`design/journal-research.md`): `Trade.charts` = image paths on the device
+  (`ChartImages` / `chartImagesProvider`, copies in `doji_charts/`; `ChartStrip` on trade detail and the manual add).
+  "read a screenshot" = ML Kit text recognition (Android / iOS only; iOS min 15.5) → `readTradeText` (pure, MT5 / cTrader /
+  TradingView text) fills the form; "paste trade text" does the same from the clipboard (Windows). Tests override
+  `chartImagesProvider`. TODO(backend): vision model for Windows and chart levels, upload charts on sync.
+- **Replay on trade detail**: REPLAY's "replay this day" opens `Routes.replay(symbol, day:)` (the trade's UTC open
+  date): `ReplayScreen` = `ChartScreen` replay fed from history, which reads no live brief or quote.
 
 ## Payout readiness and the analyst (on this device, fake analyst)
 
@@ -811,7 +865,7 @@ flutter test                       # unit + widget + a11y + goldens (goldens are
 flutter test --exclude-tags golden # on macOS/Linux CI
 flutter test test/goldens --update-goldens   # only after an intended visual change
 flutter test integration_test -d windows     # full flow, real app
-dart run build_runner build --delete-conflicting-outputs   # after editing freezed models
+dart run build_runner build --delete-conflicting-outputs --force-jit   # after editing freezed models (AOT fails: build hooks)
 ```
 
 ## Regenerate icons and splash

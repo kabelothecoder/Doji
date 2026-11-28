@@ -154,6 +154,9 @@ class CoachController extends Notifier<CoachState> {
   DateTime? _listenFrom;
   late CoachContext _context;
 
+  /// Opened from the panic flow: short replies, no market talk.
+  bool _calm = false;
+
   @override
   CoachState build() {
     final voiceIn = ref.read(voiceInputProvider);
@@ -181,8 +184,11 @@ class CoachController extends Notifier<CoachState> {
 
   /// Opens the session. [listen]: opened by a long-press on the coach orb,
   /// so the mic opens straight away (tap to send) instead of the opener.
-  Future<void> start({bool listen = false}) async {
+  /// [calm]: opened from the panic flow (see [calmReply]).
+  Future<void> start({bool listen = false, bool calm = false}) async {
+    _calm = calm;
     if (listen && state.mode == CoachInputMode.voice) return press(tap: true);
+    if (calm) return _addCoach(kCalmOpener);
     state = state.copyWith(thinking: true);
     final line = await ref.read(coachProvider).opener(_context);
     if (!ref.mounted) return;
@@ -269,7 +275,7 @@ class CoachController extends Notifier<CoachState> {
     );
     final reply = await ref.read(coachProvider).reply(_context, history, words);
     if (!ref.mounted) return;
-    _addCoach(reply);
+    _addCoach(_calm ? calmReply(reply) : reply);
     // "try the coach for 30 seconds" on Home's day-zero checklist.
     ref.read(homeControllerProvider.notifier).completeTask(SetupTask.coach);
   }

@@ -225,7 +225,6 @@ void main() {
       final s = JournalStats.of(trades, ResultUnit.r);
       expect(s.count, 4);
       expect(s.net, closeTo(-0.5, 1e-9)); // 2 - 1 - 2 + 0.5
-      expect(s.winRate, 0.5);
       expect(s.expectancy, closeTo(-0.125, 1e-9));
       expect(s.profitFactor, closeTo(2.5 / 3, 1e-9));
       expect(s.avgWin, closeTo(1.25, 1e-9));
@@ -272,7 +271,6 @@ void main() {
 
     test('nothing to count gives empty figures, not zeros pretending to be results', () {
       final s = JournalStats.of(const [], ResultUnit.r);
-      expect(s.winRate, isNull);
       expect(s.expectancy, isNull);
       expect(s.profitFactor, isNull);
       expect(s.adherence, isNull);

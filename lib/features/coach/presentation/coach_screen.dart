@@ -11,6 +11,7 @@ import '../../../core/haptics/doji_haptics.dart';
 import '../../../core/platform/layout.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/helplines.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../plans/domain/plans.dart';
@@ -34,11 +35,13 @@ import 'widgets/voice_picker.dart';
 /// said is unsaved. iOS: pull down to close. Windows: Esc closes.
 ///
 /// [listen]: opened by a long-press on the coach orb, so the mic opens
-/// straight away (or the text field takes focus).
+/// straight away (or the text field takes focus). [calm]: opened from the
+/// panic flow: short replies, slower typing, no upsells.
 class CoachScreen extends ConsumerStatefulWidget {
-  const CoachScreen({super.key, this.listen = false});
+  const CoachScreen({super.key, this.listen = false, this.calm = false});
 
   final bool listen;
+  final bool calm;
 
   @override
   ConsumerState<CoachScreen> createState() => _CoachScreenState();
@@ -62,7 +65,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       if (mounted) setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(coachControllerProvider.notifier).start(listen: widget.listen);
+      if (mounted) ref.read(coachControllerProvider.notifier).start(listen: widget.listen, calm: widget.calm);
     });
   }
 
@@ -142,7 +145,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     final c = ref.read(coachControllerProvider.notifier);
     // The minutes ran out during this session: say so once with the upsell.
     ref.listen(coachControllerProvider.select((s) => s.textReason), (was, now) {
-      if (now == TextReason.minutes && was != TextReason.minutes) _showMinutesUpsell();
+      if (now == TextReason.minutes && was != TextReason.minutes && !widget.calm) _showMinutesUpsell();
     });
     final summary = _summary;
     if (summary != null) {
@@ -228,6 +231,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                                 thinking: s.thinking,
                                 speaking: s.orb == VoiceOrbState.speaking,
                                 onCoachDone: c.doneSpeaking,
+                                calm: widget.calm,
                               ),
                             ),
                             Expanded(
@@ -253,7 +257,12 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                                         ),
                                       ),
                                     ),
-                                    _Notice(state: s, margin: margin, onAddMinutes: _showMinutesUpsell),
+                                    _Notice(
+                                      state: s,
+                                      margin: margin,
+                                      onAddMinutes: _showMinutesUpsell,
+                                      calm: widget.calm,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -324,9 +333,12 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
 /// Under the orb's state: why this session is text, or that the mic heard
 /// nothing. Never colour alone; plain words.
 class _Notice extends StatelessWidget {
-  const _Notice({required this.state, required this.margin, required this.onAddMinutes});
+  const _Notice({required this.state, required this.margin, required this.onAddMinutes, this.calm = false});
 
   final CoachState state;
+
+  /// Calm mode: the reason stays, the plan buttons go.
+  final bool calm;
   final double margin;
   final VoidCallback onAddMinutes;
 
@@ -353,7 +365,7 @@ class _Notice extends StatelessWidget {
             liveRegion: true,
             child: Text(text, textAlign: TextAlign.center, style: DojiType.callout.copyWith(fontSize: 13)),
           ),
-          if (!state.missedWords && state.textReason == TextReason.plan)
+          if (!calm && !state.missedWords && state.textReason == TextReason.plan)
             DojiButton(
               label: 'see pro trader',
               variant: DojiButtonVariant.ghost,
@@ -361,7 +373,7 @@ class _Notice extends StatelessWidget {
               expand: false,
               onPressed: () => context.push('${Routes.plans}?plan=${PlanId.pro.name}'),
             ),
-          if (!state.missedWords && state.textReason == TextReason.minutes)
+          if (!calm && !state.missedWords && state.textReason == TextReason.minutes)
             DojiButton(
               label: 'add minutes',
               variant: DojiButtonVariant.ghost,
@@ -449,24 +461,28 @@ class _RoundControl extends StatelessWidget {
   }
 }
 
-class _Footer extends StatelessWidget {
+/// The region's first helpline (SADAG in ZA, see [helplinesProvider]).
+class _Footer extends ConsumerWidget {
   const _Footer();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 12, 32, 16),
-    child: Text.rich(
-      TextSpan(
-        style: DojiType.callout.copyWith(fontSize: 13, height: 1.5),
-        children: [
-          const TextSpan(text: 'coaching, not therapy. need someone now? SADAG '),
-          TextSpan(
-            text: '0800 567 567',
-            style: DojiType.hint.copyWith(fontSize: 13, color: DojiColors.textPrimary),
-          ),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final line = ref.watch(helplinesProvider).first;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 12, 32, 16),
+      child: Text.rich(
+        TextSpan(
+          style: DojiType.callout.copyWith(fontSize: 13, height: 1.5),
+          children: [
+            TextSpan(text: 'coaching, not therapy. need someone now? ${line.name} '),
+            TextSpan(
+              text: line.number,
+              style: DojiType.hint.copyWith(fontSize: 13, color: DojiColors.textPrimary),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
       ),
-      textAlign: TextAlign.center,
-    ),
-  );
+    );
+  }
 }

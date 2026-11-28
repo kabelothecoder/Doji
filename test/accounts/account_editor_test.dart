@@ -156,7 +156,7 @@ void main() {
       await tester.enterText(strategyField(), 'i trade the new york breakout on M5');
       await h.wait(50);
       await h.tapText('save');
-      expect(find.text('new york breakout'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^new york breakout · v\d+$')), findsOneWidget);
       final s = _stored(h).activeAccount!.strategy!;
       expect(s.parsed!.setup, 'new york breakout');
       expect(s.conditions, before);

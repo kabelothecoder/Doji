@@ -887,11 +887,11 @@ class _ClosedTag extends StatelessWidget {
 /// The rules below it are still measured.
 /// TODO(next-slice): "build my strategy" once a strategy can be edited after
 /// onboarding (the strategy editor is not built).
-class _NoStrategyCard extends StatelessWidget {
+class _NoStrategyCard extends ConsumerWidget {
   const _NoStrategyCard();
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context, WidgetRef ref) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       color: DojiColors.elevated1,
@@ -908,6 +908,14 @@ class _NoStrategyCard extends StatelessWidget {
           'fills in here. until then, doji checks your rules.',
           style: DojiType.callout,
         ),
+        if (ref.watch(marketsProfileProvider).activeAccount?.id case final id?) ...[
+          const SizedBox(height: 14),
+          DojiButton(
+            label: 'build my strategy',
+            variant: DojiButtonVariant.outline,
+            onPressed: () => context.push(Routes.accountEditor(id, strategy: true)),
+          ),
+        ],
       ],
     ),
   );
