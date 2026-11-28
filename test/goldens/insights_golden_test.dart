@@ -49,4 +49,18 @@ void main() {
       });
     }, variant: ios);
   }
+
+  testWidgets('journal home windows (calendar + week column)', (tester) async {
+    await withClock(summerDay, () async {
+      final local = summerDay.now().toLocal();
+      final h = await AppHarness.pump(
+        tester,
+        at: Routes.journal,
+        size: const Size(1440, 1000),
+        seed: {...seedProfile(), ...seedJournal(insightTrades(local))},
+      );
+      await h.wait(1500);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('journal_home_windows.png'));
+    });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

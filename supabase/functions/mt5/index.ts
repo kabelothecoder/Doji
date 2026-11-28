@@ -17,6 +17,8 @@
 //   quote   { symbol }                         -> { symbol, bid, ask, at, digits?, dayOpen? }
 //   bars    { symbol, tf, from, to }           -> { bars: [{ t, o, h, l, c }] }   (seconds, UTC)
 //   rates   { pairs: ["USDZAR", ...] }         -> { rates: { USDZAR: { bid, ask, at } } }
+//   deals   { from }  (ms, positions opened since) -> { trades: [{ ticket, symbol, side, volume,
+//            openPrice, closePrice, openTime, closeTime, stopLoss, target, net }] }  (ms, UTC)
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { epochMs, type Json, mrpc, MrpcError, pick, timeframeMinutes } from "../_shared/mrpc.ts";
@@ -155,6 +157,45 @@ Deno.serve(async (req) => {
           } catch (_) { /* the broker lacks this pair: left out, the app refuses to size */ }
         }
         return reply({ rates });
+      }
+      case "deals": {
+        const from = Number(body.from);
+        if (!Number.isFinite(from) || from <= 0) return reply({ error: "bad request" }, 400);
+        const trades: Json[] = [];
+        // At most 5 pages of 200 closed positions (filtered by open time).
+        for (let page = 0; page < 5; page++) {
+          const d = await call("/PositionsHistory", {
+            positionOpenTimeFrom: new Date(from).toISOString(),
+            positionOpenTimeTo: new Date().toISOString(),
+            sortType: "AH_POSITION_OPEN_TIME_ASC",
+            pageNumber: page,
+            itemsPerPage: 200,
+          });
+          const rows: Json[] = pick(d, "historyPositions", "history_positions") ?? [];
+          for (const r of rows) {
+            const type = String(pick(r, "orderType", "order_type") ?? "").toUpperCase();
+            const side = type.includes("BUY") ? "long" : type.includes("SELL") ? "short" : null;
+            const closeTime = epochMs(pick(r, "closeTime", "close_time"));
+            if (!side || !closeTime) continue; // balance rows, still open
+            const num = (...n: string[]) => Number(pick(r, ...n) ?? 0) || 0;
+            trades.push({
+              ticket: String(pick(r, "positionTicket", "position_ticket")),
+              symbol: String(pick(r, "symbol") ?? ""),
+              side,
+              volume: num("volume"),
+              openPrice: num("openPrice", "open_price"),
+              closePrice: num("closePrice", "close_price"),
+              openTime: epochMs(pick(r, "openTime", "open_time")) ?? closeTime,
+              closeTime,
+              stopLoss: num("stopLoss", "stop_loss") || null,
+              target: num("takeProfit", "take_profit") || null,
+              // The broker figure in the account currency, costs included.
+              net: num("profit") + num("commission") + num("fee") + num("swap"),
+            });
+          }
+          if (rows.length < 200) break;
+        }
+        return reply({ trades });
       }
       default:
         return reply({ error: "unknown action" }, 400);

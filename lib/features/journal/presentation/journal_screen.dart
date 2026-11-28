@@ -9,7 +9,11 @@ import '../../../app/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../gym/data/gym_repository.dart';
 import '../../home/presentation/widgets/home_card.dart';
+import '../../me/data/badge_repository.dart';
+import '../../me/domain/me.dart';
+import '../../../core/platform/layout.dart';
 import '../domain/journal_stats.dart';
 import '../../analyst/presentation/weekly_review_card.dart';
 import '../data/trade_import.dart';
@@ -21,8 +25,8 @@ import 'widgets/equity_curve.dart';
 import 'widgets/journal_page.dart';
 import 'widgets/journal_segmented.dart';
 import 'widgets/journal_stat_row.dart';
-import 'widgets/result_heatmap.dart';
-import 'widgets/trade_row.dart';
+import 'widgets/journal_tiles.dart';
+import 'widgets/process_calendar.dart';
 
 /// Mood: check-in, tracker and trends.
 class _MoodButton extends StatelessWidget {
@@ -30,7 +34,7 @@ class _MoodButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DojiButton(
-    label: 'mood · check in and trends',
+    label: 'mood check-in',
     variant: DojiButtonVariant.outline,
     onPressed: () => unawaited(context.push(Routes.mood)),
   );
@@ -39,9 +43,8 @@ class _MoodButton extends StatelessWidget {
 /// Insights unlock at this many trades (patterns from a handful are noise).
 const int kInsightsFromTrades = 20;
 
-/// The journal tab (Doji Trade Journal › journal home): stats, equity curve,
-/// calendar and the latest trades. Insights, the weekly review, CSV import and
-/// the Windows workspace are separate slices.
+/// The journal tab (Doji Journal Home canvas): tiles, the process calendar first, then reviews
+/// waiting, the equity curve and insights. Wide: the calendar with week totals beside them.
 class JournalScreen extends ConsumerWidget {
   const JournalScreen({super.key});
 
@@ -102,90 +105,112 @@ class JournalScreen extends ConsumerWidget {
       );
     }
 
-    final recent = all.take(4).toList();
-    return JournalPage(
+    final kept = ref.watch(keptDaysProvider);
+    final wide = isWideLayout(context) && MediaQuery.sizeOf(context).width >= 1100;
+    final filters = Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        header,
-        TerminalLine(
-          '${all.length} ${all.length == 1 ? 'trade' : 'trades'} · saved on this device',
-          liveRegion: false,
+        JournalSegmented<JournalPeriod>(
+          values: JournalPeriod.values,
+          selected: view.period,
+          groupLabel: 'period',
+          labelOf: (p) => p.label,
+          semanticOf: (p) => 'period: ${p.label}',
+          onChanged: notifier.setPeriod,
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            JournalSegmented<JournalPeriod>(
-              values: JournalPeriod.values,
-              selected: view.period,
-              groupLabel: 'period',
-              labelOf: (p) => p.label,
-              semanticOf: (p) => 'period: ${p.label}',
-              onChanged: notifier.setPeriod,
-            ),
-            JournalSegmented<ResultUnit>(
-              values: ResultUnit.values,
-              selected: view.unit,
-              groupLabel: 'show results in',
-              mono: true,
-              labelOf: (u) => u == ResultUnit.r ? 'R' : currency.symbol,
-              semanticOf: (u) => u == ResultUnit.r ? 'show results in R' : 'show results in money',
-              onChanged: notifier.setUnit,
-            ),
-          ],
-        ),
-        const ImportedTradeBanner(),
-        const _MoodButton(),
-        if (all.length < kInsightsFromTrades) _TooFewBanner(count: all.length),
-        JournalStatRow(stats: JournalStatRow.from(stats, currency.symbol)),
-        EquityCurve(stats: stats, currencySymbol: currency.symbol),
-        if (accountTrades < kInsightsFromTrades)
-          _InsightsLocked(count: accountTrades)
-        else ...[
-          const InsightsPreview(),
-          const WeeklyReviewCard(),
-          DojiButton(
-            label: 'ask the analyst',
-            variant: DojiButtonVariant.outline,
-            onPressed: () => unawaited(showAnalystChatSheet(context)),
-          ),
-        ],
-        ResultHeatmap(
-          month: now,
-          today: now,
-          days: calendarMonth(all, now, view.unit),
-          unit: view.unit,
-          currencySymbol: currency.symbol,
-          selected: view.selectedDay,
-          onSelect: notifier.selectDay,
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Expanded(child: HomeEyebrow('RECENT TRADES')),
-                Transform.translate(
-                  offset: const Offset(8, 0),
-                  child: DojiButton(
-                    label: 'all trades',
-                    variant: DojiButtonVariant.ghost,
-                    size: DojiButtonSize.small,
-                    expand: false,
-                    onPressed: () => unawaited(context.push(Routes.trades)),
-                  ),
-                ),
-              ],
-            ),
-            for (final t in recent)
-              TradeRow(
-                trade: t,
-                unit: view.unit,
-                currencySymbol: currency.symbol,
-                onTap: () => unawaited(context.push(Routes.tradeDetail(t.id))),
-              ),
-          ],
+        JournalSegmented<ResultUnit>(
+          values: ResultUnit.values,
+          selected: view.unit,
+          groupLabel: 'show results in',
+          mono: true,
+          labelOf: (u) => u == ResultUnit.r ? 'R' : currency.symbol,
+          semanticOf: (u) => u == ResultUnit.r ? 'show results in R' : 'show results in money',
+          onChanged: notifier.setUnit,
         ),
       ],
+    );
+    final tiles = JournalTiles(
+      stats: stats,
+      trades: ref.watch(periodTradesProvider),
+      streak: keptStreak(kept),
+      bestStreak: bestKeptStreak(kept),
+      currencySymbol: currency.symbol,
+    );
+    final calendar = ProcessCalendar(
+      trades: all,
+      practiceDays: ref.watch(practiceDaysProvider),
+      today: now,
+      unit: view.unit,
+      currencySymbol: currency.symbol,
+      weekColumn: wide,
+      onOpenTrade: (t) => unawaited(context.push(Routes.tradeDetail(t.id))),
+    );
+    // Design: Doji Journal Home canvas. Calendar first, then reviews, equity, insights.
+    final side = <Widget>[
+      const ImportedTradeBanner(),
+      if (all.length < kInsightsFromTrades) _TooFewBanner(count: all.length),
+      EquityCurve(stats: stats, currencySymbol: currency.symbol),
+      JournalStatRow(stats: JournalStatRow.from(stats, currency.symbol)),
+      if (accountTrades < kInsightsFromTrades)
+        _InsightsLocked(count: accountTrades)
+      else ...[
+        const InsightsPreview(),
+        const WeeklyReviewCard(),
+        DojiButton(
+          label: 'ask the analyst',
+          variant: DojiButtonVariant.outline,
+          onPressed: () => unawaited(showAnalystChatSheet(context)),
+        ),
+      ],
+      DojiButton(
+        label: 'all trades',
+        variant: DojiButtonVariant.outline,
+        onPressed: () => unawaited(context.push(Routes.trades)),
+      ),
+      const _MoodButton(),
+    ];
+
+    if (!wide) return JournalPage(children: [header, filters, tiles, calendar, ...side]);
+
+    return Scaffold(
+      backgroundColor: DojiColors.bg,
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(32, 16, 32, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              const SizedBox(height: 14),
+              filters,
+              const SizedBox(height: 14),
+              tiles,
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: calendar),
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 360,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < side.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 14),
+                          side[i],
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -288,7 +313,12 @@ class _InsightsLocked extends StatelessWidget {
               children: [
                 const Icon(Icons.lock_outline_rounded, size: 16, color: DojiColors.textSecondary),
                 const SizedBox(width: 8),
-                Text('locked until $kInsightsFromTrades trades', style: DojiType.hint.copyWith(fontSize: 12)),
+                Flexible(
+                  child: Text(
+                    'locked until $kInsightsFromTrades trades',
+                    style: DojiType.hint.copyWith(fontSize: 12),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),

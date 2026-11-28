@@ -17,7 +17,7 @@ class JournalStat {
   final String sample;
 }
 
-/// Doji Trade Journal › `JournalStatRow`: seven stats in Geist Mono with
+/// Doji Trade Journal › `JournalStatRow`: six stats in Geist Mono (no win rate: CLAUDE.md › product rule) with
 /// tabular figures and the sample size under each. A horizontal scroll on a
 /// phone. The unit follows the R / money toggle.
 class JournalStatRow extends StatelessWidget {
@@ -25,7 +25,7 @@ class JournalStatRow extends StatelessWidget {
 
   final List<JournalStat> stats;
 
-  /// The seven stats for [s], in [s.unit].
+  /// The six stats for [s], in [s.unit].
   static List<JournalStat> from(JournalStats s, String symbol) {
     final u = s.unit;
     String v(double? x, {bool signed = true}) => x == null ? '—' : formatValue(x, u, symbol, signed: signed);
@@ -39,11 +39,6 @@ class JournalStatRow extends StatelessWidget {
         color: s.count == 0
             ? null
             : (net > 0 ? DojiColors.dojiGreen : (net < 0 ? DojiColors.tiltOrange : null)),
-        sample: sample,
-      ),
-      JournalStat(
-        label: 'win rate',
-        value: s.winRate == null ? '—' : '${(s.winRate! * 100).round()}%',
         sample: sample,
       ),
       JournalStat(

@@ -45,7 +45,6 @@ class JournalStats {
     required this.unit,
     required this.count,
     required this.net,
-    required this.winRate,
     required this.expectancy,
     required this.profitFactor,
     required this.avgWin,
@@ -64,8 +63,6 @@ class JournalStats {
   final int count;
   final double net;
 
-  /// 0–1; null with no trades.
-  final double? winRate;
   final double? expectancy;
 
   /// Gross gains over gross losses; null when there are no losses.
@@ -141,7 +138,6 @@ class JournalStats {
       unit: unit,
       count: used,
       net: net,
-      winRate: used == 0 ? null : wins / used,
       expectancy: used == 0 ? null : net / used,
       profitFactor: grossLoss > 0 ? gross / grossLoss : null,
       avgWin: wins == 0 ? null : gross / wins,

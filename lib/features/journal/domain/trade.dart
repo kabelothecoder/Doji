@@ -94,6 +94,7 @@ class Trade {
     this.source = 'manual',
     this.accountId,
     this.strategyVersion,
+    this.charts = const [],
   });
 
   final String id;
@@ -136,6 +137,10 @@ class Trade {
   /// so stats never mix two plans. Null on older trades.
   final int? strategyVersion;
 
+  /// Chart screenshots, as files on this device (`ChartImageStore`).
+  /// TODO(backend): upload to Storage when the journal syncs.
+  final List<String> charts;
+
   bool get reviewed => reviewedAt != null;
   bool get isWin => pnl > 0;
   bool get isLoss => pnl < 0;
@@ -177,6 +182,7 @@ class Trade {
     source: source,
     accountId: accountId,
     strategyVersion: version,
+    charts: charts,
   );
 
   Duration get timeInTrade => closedAt.difference(openedAt);
@@ -204,6 +210,34 @@ class Trade {
     source: source,
     accountId: accountId,
     strategyVersion: strategyVersion,
+    charts: charts,
+  );
+
+  /// This trade with [paths] as its chart screenshots.
+  Trade withCharts(List<String> paths) => Trade(
+    id: id,
+    symbol: symbol,
+    direction: direction,
+    openedAt: openedAt,
+    closedAt: closedAt,
+    entry: entry,
+    exit: exit,
+    size: size,
+    pnl: pnl,
+    stop: stop,
+    target: target,
+    riskMoney: riskMoney,
+    setup: setup,
+    plan: plan,
+    mistakes: mistakes,
+    before: before,
+    after: after,
+    note: note,
+    reviewedAt: reviewedAt,
+    source: source,
+    accountId: accountId,
+    strategyVersion: strategyVersion,
+    charts: paths,
   );
 
   Map<String, Object?> toJson() => {
@@ -229,6 +263,7 @@ class Trade {
     'source': source,
     'accountId': accountId,
     'strategyVersion': strategyVersion,
+    'charts': charts,
   };
 
   /// Null for a record that is missing its essentials (skipped, never a crash).
@@ -245,6 +280,7 @@ class Trade {
     if (entry is! num || exit is! num || size is! num || pnl is! num) return null;
     final reviewed = json['reviewedAt'];
     final mistakes = json['mistakes'];
+    final charts = json['charts'];
     return Trade(
       id: id,
       symbol: symbol,
@@ -268,6 +304,7 @@ class Trade {
       source: (json['source'] as String?) ?? 'manual',
       accountId: json['accountId'] as String?,
       strategyVersion: (json['strategyVersion'] as num?)?.toInt(),
+      charts: charts is List ? charts.whereType<String>().toList() : const [],
     );
   }
 }

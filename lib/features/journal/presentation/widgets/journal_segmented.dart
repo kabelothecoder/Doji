@@ -41,12 +41,14 @@ class JournalSegmented<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         border: Border.all(color: DojiColors.separator),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final v in values)
-            Flexible(
-              child: DojiPressable(
+      // Scrolls sideways when large text makes the segments wider than the screen.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final v in values)
+              DojiPressable(
                 onPressed: () => onChanged(v),
                 borderRadius: BorderRadius.circular(8),
                 selected: v == selected,
@@ -72,8 +74,8 @@ class JournalSegmented<T> extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ),
   );

@@ -710,6 +710,11 @@ to parse is skipped, not fatal. Home (and the rail docked in it) reads the same
   the broker's figure. Trades without a risk are left out of R stats, and the count says so.
 - **Process grade A–F** (`process_grade.dart`) grades how the plan was followed, never the
   outcome: a losing trade that kept the plan can be an A. It comes from the review's tags.
+- **Home layout** (design: Doji Journal Home canvas, claude.ai/artifact/1JcxtSrozmsiF6pjXUQGur, 2026-11-28): filters → `JournalTiles`
+  (result, plan kept, kept days in a row, before-entry feeling) → `ProcessCalendar` (day colour = plan kept / broken / not
+  reviewed via `keptDays`, R as grey text, practice dot, month arrows back to the first trade, a tap lists that day's trades) →
+  reviews waiting, equity, stat row, insights, all trades, mood. Wide (`isWideLayout` and ≥ 1100px): calendar with a week column
+  (`weekColumn`) beside a 360px side column. Never a P&L-coloured day.
 - Stats and the equity curve in R or money (`ResultUnit`) per calendar period; insights stay
   locked under `kInsightsFromTrades` (20). The view (period, unit, filters) is in memory.
 - Sign out and delete clear the journal along with the profile (`auth_controller.dart`).
@@ -724,14 +729,21 @@ to parse is skipped, not fatal. Home (and the rail docked in it) reads the same
   lists them there, not a filtered trades list). Journal home shows the top two (`InsightsPreview`) above the
   weekly review. Watch / not useful (+ undo) / "add as rule" (appends `Insight.rule` to the active strategy's
   `stayOutWhen`) are stored in `doji.insights.v1` (`insightPrefsProvider`).
-- **Imported trade**: `TradeImport` (`data/trade_import.dart`) is the broker boundary; `NoTradeImport` returns nothing
-  (TODO(backend): mt5 deals). `journalImportProvider` runs on each journal visit and saves new ids. The newest
+- **Imported trade**: `TradeImport` (`data/trade_import.dart`) is the broker boundary. `Mt5TradeImport` (when Supabase runs and
+  the account has a broker link) reads the `mt5` function's `deals` action (MetaRPC `/PositionsHistory`, positions opened in the last
+  30 days): pnl = broker net (profit + commission + fee + swap), risk from the stop at close, id `mt5:<account>:<ticket>`. Else `NoTradeImport`.
+  Redeploy: `supabase functions deploy mt5`. `journalImportProvider` runs on each journal visit and saves new ids. The newest
   unreviewed trade with `source` ≠ manual shows `ImportedTradeBanner` ("new trade imported · EURUSD long · −1R",
   review · 20 sec = the review sheet, later = stored in `doji.insights.v1`). Sign out / delete clear it.
 - Tests: `test/journal/insights_*` (rules on fixtures, flow, a11y 1x/2x, copy scan), `test/goldens/insights_golden_test.dart`.
 - Not built: Supabase sync (the plan is in the TODO in `journal_repository.dart`), CSV import, the connect / syncing
   / sync-error screens, the rule sheet (add as rule saves straight away), the insight's hour chart, the Windows workspace, entry / exit
   markers on the replay, and saving the rail's emotion log or the post-trade sheet against a trade.
+- **Charts + reading screenshots** (`design/journal-research.md`): `Trade.charts` = image paths on the device
+  (`ChartImages` / `chartImagesProvider`, copies in `doji_charts/`; `ChartStrip` on trade detail and the manual add).
+  "read a screenshot" = ML Kit text recognition (Android / iOS only; iOS min 15.5) → `readTradeText` (pure, MT5 / cTrader /
+  TradingView text) fills the form; "paste trade text" does the same from the clipboard (Windows). Tests override
+  `chartImagesProvider`. TODO(backend): vision model for Windows and chart levels, upload charts on sync.
 - **Replay on trade detail**: REPLAY's "replay this day" opens `Routes.replay(symbol, day:)` (the trade's UTC open
   date): `ReplayScreen` = `ChartScreen` replay fed from history, which reads no live brief or quote.
 

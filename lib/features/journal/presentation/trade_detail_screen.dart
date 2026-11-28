@@ -21,7 +21,9 @@ import '../domain/process_grade.dart';
 import '../domain/trade.dart';
 import '../domain/trade_filter.dart';
 import '../domain/trade_math.dart';
+import '../data/chart_images.dart';
 import 'journal_controller.dart';
+import 'widgets/chart_strip.dart';
 import 'review_sheet.dart';
 import 'widgets/dashed_border.dart';
 import 'widgets/emotion_tag.dart';
@@ -169,6 +171,20 @@ class _TradeDetailScreenState extends ConsumerState<TradeDetailScreen> {
               ],
             ),
           ),
+        ChartStrip(
+          paths: t.charts,
+          onAdd: () async {
+            final path = await ref.read(chartImagesProvider).pick();
+            if (path == null) return;
+            await ref.read(journalControllerProvider.notifier).setCharts(t.id, [...t.charts, path]);
+          },
+          onRemove: (path) {
+            unawaited(
+              ref.read(journalControllerProvider.notifier).setCharts(t.id, [...t.charts]..remove(path)),
+            );
+            unawaited(ref.read(chartImagesProvider).delete(path));
+          },
+        ),
         _ReplayCard(trade: t),
         PlanVsActual(
           rows: [
@@ -204,6 +220,9 @@ class _TradeDetailScreenState extends ConsumerState<TradeDetailScreen> {
           onAsk: () => setState(() => _confirmDelete = true),
           onKeep: () => setState(() => _confirmDelete = false),
           onDelete: () {
+            for (final c in t.charts) {
+              unawaited(ref.read(chartImagesProvider).delete(c));
+            }
             unawaited(ref.read(journalControllerProvider.notifier).remove(t.id));
             _back();
           },

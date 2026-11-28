@@ -117,7 +117,7 @@ void main() {
   group('flows', () {
     testWidgets('journal › mood: check in, the tracker shows it, trends say small sample', (tester) async {
       final h = await AppHarness.pump(tester, at: Routes.journal, seed: seedProfile());
-      await h.tapText('mood · check in and trends');
+      await h.tapText('mood check-in');
       expect(h.location, Routes.mood);
       expect(find.text('nothing logged yet. a check-in takes ten seconds.'), findsOneWidget);
       await h.tapText('focused');
